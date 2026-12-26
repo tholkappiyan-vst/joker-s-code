@@ -1,0 +1,169 @@
+import { Routes, Route, Navigate } from 'react-router-dom';
+import { Toaster } from 'react-hot-toast';
+import { AuthProvider, useAuth } from './store/authStore';
+import { Header } from './components/layout/Header';
+import { Footer } from './components/layout/Footer';
+import { ProtectedRoute } from './components/auth/ProtectedRoute';
+import HomePage from './pages/HomePage';
+import LoginPage from './pages/auth/LoginPage';
+import RegisterPage from './pages/auth/RegisterPage';
+import Problems from './pages/Problems';
+import ProblemDetail from './pages/ProblemDetail';
+import Contests from './pages/Contests';
+import ContestDetail from './pages/ContestDetail';
+import Tracks from './pages/Tracks';
+import TrackDetail from './pages/TrackDetail';
+import Dashboard from './pages/Dashboard';
+import Profile from './pages/Profile';
+import AdminDashboard from './pages/AdminDashboard';
+import CodeEditor from './pages/CodeEditor';
+import Submissions from './pages/Submissions';
+import Notifications from './pages/Notifications';
+import './index.css';
+
+function AppRoutes() {
+  const { isAuthenticated } = useAuth();
+
+  return (
+    <Routes>
+      {/* Public routes */}
+      <Route path="/" element={<HomePage />} />
+      <Route path="/problems" element={<Problems />} />
+      <Route path="/problems/:slug" element={<ProblemDetail />} />
+      <Route path="/contests" element={<Contests />} />
+      <Route path="/contests/:contestId" element={<ContestDetail />} />
+      <Route path="/tracks" element={<Tracks />} />
+      <Route path="/tracks/:trackId" element={<TrackDetail />} />
+
+      {/* Auth routes */}
+      <Route
+        path="/login"
+        element={isAuthenticated ? <Navigate to="/dashboard" replace /> : <LoginPage />}
+      />
+      <Route
+        path="/register"
+        element={isAuthenticated ? <Navigate to="/dashboard" replace /> : <RegisterPage />}
+      />
+
+      {/* Protected routes */}
+      <Route
+        path="/dashboard"
+        element={
+          <ProtectedRoute>
+            <Dashboard />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/editor/:problemId"
+        element={
+          <ProtectedRoute>
+            <CodeEditor />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/contests/:contestId/editor/:problemId"
+        element={
+          <ProtectedRoute>
+            <CodeEditor />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/tracks/:trackId/editor/:problemId"
+        element={
+          <ProtectedRoute>
+            <CodeEditor />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/profile"
+        element={
+          <ProtectedRoute>
+            <Profile />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/profile/:username"
+        element={<Profile />}
+      />
+      <Route
+        path="/submissions"
+        element={
+          <ProtectedRoute>
+            <Submissions />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/notifications"
+        element={
+          <ProtectedRoute>
+            <Notifications />
+          </ProtectedRoute>
+        }
+      />
+
+      {/* Admin routes */}
+      <Route
+        path="/admin/*"
+        element={
+          <ProtectedRoute requiredRoles={['ADMIN', 'SUPERADMIN']}>
+            <AdminDashboard />
+          </ProtectedRoute>
+        }
+      />
+
+      {/* 404 */}
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
+  );
+}
+
+function AppLayout() {
+  return (
+    <div className="min-h-screen flex flex-col">
+      <Header />
+      <main className="flex-1">
+        <AppRoutes />
+      </main>
+      <Footer />
+    </div>
+  );
+}
+
+export default function App() {
+  return (
+    <AuthProvider>
+      <AppLayout />
+      <Toaster
+        position="top-right"
+        toastOptions={{
+          duration: 4000,
+          style: {
+            background: '#1e293b',
+            color: '#f8fafc',
+            borderRadius: '0.75rem',
+            padding: '1rem',
+            boxShadow: '0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1)',
+          },
+          success: {
+            iconTheme: {
+              primary: '#10b981',
+              secondary: '#f8fafc',
+            },
+          },
+          error: {
+            iconTheme: {
+              primary: '#ef4444',
+              secondary: '#f8fafc',
+            },
+          },
+        }}
+      />
+    </AuthProvider>
+  );
+}

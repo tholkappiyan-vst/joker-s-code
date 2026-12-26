@@ -1,0 +1,38 @@
+package com.sodak.platform.domain.repository;
+
+import com.sodak.platform.domain.entity.Notification;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.Instant;
+import java.util.List;
+
+@Repository
+public interface NotificationRepository extends JpaRepository<Notification, Long> {
+
+    Page<Notification> findByUserIdOrderByCreatedAtDesc(Long userId, Pageable pageable);
+
+    Page<Notification> findByUserIdAndReadAtIsNullOrderByCreatedAtDesc(Long userId, Pageable pageable);
+
+    Page<Notification> findByUserUserIdAndReadAtIsNull(Long userId, Pageable pageable);
+
+    Page<Notification> findByUserUserId(Long userId, Pageable pageable);
+
+    List<Notification> findByUserIdAndDeliveryStatus(Long userId, String deliveryStatus);
+
+    @Modifying
+    @Transactional
+    @Query("UPDATE Notification n SET n.readAt = :now WHERE n.notificationId = :notificationId AND n.userId = :userId")
+    void markAsRead(@Param("notificationId") Long notificationId, @Param("userId") Long userId, @Param("now") Instant now);
+
+    @Modifying
+    @Transactional
+    @Query("UPDATE Notification n SET n.deliveryStatus = 'SENT', n.deliveredAt = :now WHERE n.notificationId = :notificationId")
+    void markAsDelivered(@Param("notificationId") Long notificationId, @Param("now") Instant now);
+}
