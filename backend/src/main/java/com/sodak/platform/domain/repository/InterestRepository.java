@@ -8,7 +8,7 @@ import java.util.List;
 
 @Repository
 public interface InterestRepository extends JpaRepository<Interest, Long> {
-    boolean existsByName(String name);
+    boolean existsByInterestName(String interestName);
 
     List<Interest> findAllByOrderByInterestNameAsc();
 }

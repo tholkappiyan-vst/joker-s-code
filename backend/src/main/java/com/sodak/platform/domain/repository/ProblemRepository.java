@@ -28,7 +28,7 @@ public interface ProblemRepository extends JpaRepository<Problem, Long>, JpaSpec
             WHERE p.status = 'PUBLISHED'
             AND (p.visibility = 'PUBLIC' OR p.visibility = 'RESTRICTED')
             AND (:difficulty IS NULL OR p.difficulty = :difficulty)
-            AND (:tagId IS NULL OR :tagId MEMBER OF p.tags)
+            AND (:tagId IS NULL OR EXISTS (SELECT t FROM Tag t WHERE t MEMBER OF p.tags AND t.tagId = :tagId))
             AND (:search IS NULL OR LOWER(p.title) LIKE LOWER(CONCAT('%', :search, '%'))
                 OR LOWER(p.description) LIKE LOWER(CONCAT('%', :search, '%')))
             ORDER BY p.createdAt DESC
@@ -48,11 +48,10 @@ public interface ProblemRepository extends JpaRepository<Problem, Long>, JpaSpec
     Page<Problem> findPublicProblems(Pageable pageable);
 
     @Query("""
-            SELECT p FROM Problem p
-            JOIN p.companies c
-            WHERE c.slug = :companySlug
-            AND p.status = 'PUBLISHED'
-            AND (p.visibility = 'PUBLIC' OR p.visibility = 'RESTRICTED')
+            SELECT pc.problem FROM ProblemCompany pc
+            WHERE pc.company.slug = :companySlug
+            AND pc.problem.status = 'PUBLISHED'
+            AND (pc.problem.visibility = 'PUBLIC' OR pc.problem.visibility = 'RESTRICTED')
             ORDER BY pc.askedYear DESC
             """)
     Page<Problem> findByCompanySlug(@Param("companySlug") String companySlug, Pageable pageable);

@@ -1,15 +1,15 @@
 package com.sodak.platform.domain.repository;
 
+import com.sodak.platform.domain.entity.Submission;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
-import java.util.Map;
 
 @Repository
-public interface StatisticsRepository extends JpaRepository<Object, Long> {
+public interface StatisticsRepository extends JpaRepository<Submission, Long> {
 
     @Query(value = """
         SELECT p.difficulty, COUNT(DISTINCT s.problem_id) as solved_count

@@ -21,11 +21,11 @@ public interface CandidateTrackAccessRepository extends JpaRepository<CandidateT
 
     List<CandidateTrackAccess> findByTrackId(Long trackId);
 
-    @Query("SELECT cta FROM CandidateTrackAccess cta WHERE cta.candidateId = :candidateId AND cta.trackId = :trackId AND cta.revokedAt IS NULL AND (cta.expiresAt IS NULL OR cta.expiresAt > :now)")
+    @Query("SELECT cta FROM CandidateTrackAccess cta WHERE cta.candidate.userId = :candidateId AND cta.track.trackId = :trackId AND cta.revokedAt IS NULL AND (cta.expiresAt IS NULL OR cta.expiresAt > :now)")
     Optional<CandidateTrackAccess> findActiveByCandidateIdAndTrackId(@Param("candidateId") Long candidateId, @Param("trackId") Long trackId, @Param("now") Instant now);
 
     @Modifying
     @Transactional
-    @Query("UPDATE CandidateTrackAccess cta SET cta.revokedAt = :now WHERE cta.candidateId = :candidateId AND cta.trackId = :trackId AND cta.revokedAt IS NULL")
+    @Query("UPDATE CandidateTrackAccess cta SET cta.revokedAt = :now WHERE cta.candidate.userId = :candidateId AND cta.track.trackId = :trackId AND cta.revokedAt IS NULL")
     void revokeAccess(@Param("candidateId") Long candidateId, @Param("trackId") Long trackId, @Param("now") Instant now);
 }

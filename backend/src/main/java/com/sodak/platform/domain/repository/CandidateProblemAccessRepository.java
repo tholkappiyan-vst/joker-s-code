@@ -21,11 +21,11 @@ public interface CandidateProblemAccessRepository extends JpaRepository<Candidat
 
     List<CandidateProblemAccess> findByProblemId(Long problemId);
 
-    @Query("SELECT cpa FROM CandidateProblemAccess cpa WHERE cpa.candidateId = :candidateId AND cpa.problemId = :problemId AND cpa.revokedAt IS NULL AND (cpa.expiresAt IS NULL OR cpa.expiresAt > :now)")
+    @Query("SELECT cpa FROM CandidateProblemAccess cpa WHERE cpa.candidate.userId = :candidateId AND cpa.problem.problemId = :problemId AND cpa.revokedAt IS NULL AND (cpa.expiresAt IS NULL OR cpa.expiresAt > :now)")
     Optional<CandidateProblemAccess> findActiveByCandidateIdAndProblemId(@Param("candidateId") Long candidateId, @Param("problemId") Long problemId, @Param("now") Instant now);
 
     @Modifying
     @Transactional
-    @Query("UPDATE CandidateProblemAccess cpa SET cpa.revokedAt = :now WHERE cpa.candidateId = :candidateId AND cpa.problemId = :problemId AND cpa.revokedAt IS NULL")
+    @Query("UPDATE CandidateProblemAccess cpa SET cpa.revokedAt = :now WHERE cpa.candidate.userId = :candidateId AND cpa.problem.problemId = :problemId AND cpa.revokedAt IS NULL")
     void revokeAccess(@Param("candidateId") Long candidateId, @Param("problemId") Long problemId, @Param("now") Instant now);
 }

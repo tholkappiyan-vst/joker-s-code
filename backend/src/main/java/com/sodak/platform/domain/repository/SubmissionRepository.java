@@ -22,22 +22,22 @@ public interface SubmissionRepository extends JpaRepository<Submission, Long> {
 
     @Query("""
             SELECT s FROM Submission s
-            WHERE s.candidateId = :candidateId
-            AND s.contestId = :contestId
+            WHERE s.candidate.userId = :candidateId
+            AND s.contest.contestId = :contestId
             ORDER BY s.submittedAt DESC
             """)
     List<Submission> findByCandidateIdAndContestId(@Param("candidateId") Long candidateId, @Param("contestId") Long contestId);
 
     @Query("""
-            SELECT COUNT(DISTINCT s.problemId) FROM Submission s
-            WHERE s.candidateId = :candidateId
+            SELECT COUNT(DISTINCT s.problem.problemId) FROM Submission s
+            WHERE s.candidate.userId = :candidateId
             AND s.verdict = 'ACCEPTED'
             """)
     long countDistinctSolvedProblems(@Param("candidateId") Long candidateId);
 
     @Query("""
             SELECT s FROM Submission s
-            WHERE s.contestId = :contestId
+            WHERE s.contest.contestId = :contestId
             ORDER BY s.submittedAt DESC
             """)
     List<Submission> findByContestIdOrderBySubmittedAtDesc(@Param("contestId") Long contestId);

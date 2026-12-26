@@ -24,7 +24,7 @@ public interface RefreshTokenRepository extends JpaRepository<RefreshToken, Long
     @Query("""
             UPDATE RefreshToken rt
             SET rt.revokedAt = :now
-            WHERE rt.userId = :userId
+            WHERE rt.user.userId = :userId
             AND rt.revokedAt IS NULL
             """)
     void revokeAllByUserId(@Param("userId") Long userId, @Param("now") Instant now);

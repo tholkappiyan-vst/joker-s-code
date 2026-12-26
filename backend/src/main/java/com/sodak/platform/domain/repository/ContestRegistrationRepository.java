@@ -20,7 +20,7 @@ public interface ContestRegistrationRepository extends JpaRepository<ContestRegi
 
     @Query("""
             SELECT cr FROM ContestRegistration cr
-            WHERE cr.contestId = :contestId
+            WHERE cr.contest.contestId = :contestId
             AND cr.status = 'REGISTERED'
             """)
     List<ContestRegistration> findRegisteredByContestId(@Param("contestId") Long contestId);

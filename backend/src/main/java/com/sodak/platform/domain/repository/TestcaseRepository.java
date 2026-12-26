@@ -18,10 +18,10 @@ public interface TestcaseRepository extends JpaRepository<Testcase, Long> {
 
     Page<Testcase> findByProblemId(Long problemId, Pageable pageable);
 
-    @Query("SELECT t FROM Testcase t WHERE t.problemId = :problemId AND t.isSample = true AND t.isHidden = false ORDER BY t.executionOrder")
+    @Query("SELECT t FROM Testcase t WHERE t.problem.problemId = :problemId AND t.isSample = true AND t.isHidden = false ORDER BY t.executionOrder")
     List<Testcase> findSampleTestcasesByProblemId(@Param("problemId") Long problemId);
 
-    @Query("SELECT t FROM Testcase t WHERE t.problemId = :problemId AND t.isHidden = true ORDER BY t.executionOrder")
+    @Query("SELECT t FROM Testcase t WHERE t.problem.problemId = :problemId AND t.isHidden = true ORDER BY t.executionOrder")
     List<Testcase> findHiddenTestcasesByProblemId(@Param("problemId") Long problemId);
 
     Optional<Testcase> findByProblemIdAndExecutionOrder(Long problemId, Integer executionOrder);

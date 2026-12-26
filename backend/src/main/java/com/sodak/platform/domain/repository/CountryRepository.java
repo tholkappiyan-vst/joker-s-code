@@ -8,7 +8,7 @@ import java.util.List;
 
 @Repository
 public interface CountryRepository extends JpaRepository<Country, Long> {
-    List<Country> findByNameContainingIgnoreCase(String name);
+    List<Country> findByCountryNameContainingIgnoreCase(String countryName);
 
     List<Country> findAllByOrderByCountryNameAsc();
 }

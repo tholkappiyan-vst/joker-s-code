@@ -22,6 +22,6 @@ public interface CompanyRepository extends JpaRepository<Company, Long> {
 
     Page<Company> findByStatusOrderByCompanyNameAsc(String status, Pageable pageable);
 
-    @Query("SELECT c FROM Company c JOIN c.problems p WHERE p.problemId = :problemId")
+    @Query("SELECT pc.company FROM ProblemCompany pc WHERE pc.problem.problemId = :problemId")
     List<Company> findByProblemId(@Param("problemId") Long problemId);
 }
