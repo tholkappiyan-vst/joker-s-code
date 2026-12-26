@@ -11,16 +11,18 @@ import org.springframework.stereotype.Repository;
 
 import java.time.Instant;
 import java.util.List;
-import java.util.Optional;
 
 @Repository
 public interface ContestRepository extends JpaRepository<Contest, Long>, JpaSpecificationExecutor<Contest> {
 
-    List<Contest> findByAuthorId(Long authorId);
+    @Query("SELECT c FROM Contest c WHERE c.author.userId = :authorId")
+    List<Contest> findByAuthorId(@Param("authorId") Long authorId);
 
-    Page<Contest> findByAuthorId(Long authorId, Pageable pageable);
+    @Query("SELECT c FROM Contest c WHERE c.author.userId = :authorId")
+    Page<Contest> findByAuthorId(@Param("authorId") Long authorId, Pageable pageable);
 
-    Page<Contest> findByAuthorUserId(Long userId, Pageable pageable);
+    @Query("SELECT c FROM Contest c WHERE c.author.userId = :userId")
+    Page<Contest> findByAuthorUserId(@Param("userId") Long userId, Pageable pageable);
 
     @Query("""
             SELECT c FROM Contest c

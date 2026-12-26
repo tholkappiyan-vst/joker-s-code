@@ -16,15 +16,20 @@ import java.util.List;
 @Repository
 public interface NotificationRepository extends JpaRepository<Notification, Long> {
 
-    Page<Notification> findByUserIdOrderByCreatedAtDesc(Long userId, Pageable pageable);
+    @Query("SELECT n FROM Notification n WHERE n.user.userId = :userId ORDER BY n.createdAt DESC")
+    Page<Notification> findByUserIdOrderByCreatedAtDesc(@Param("userId") Long userId, Pageable pageable);
 
-    Page<Notification> findByUserIdAndReadAtIsNullOrderByCreatedAtDesc(Long userId, Pageable pageable);
+    @Query("SELECT n FROM Notification n WHERE n.user.userId = :userId AND n.readAt IS NULL ORDER BY n.createdAt DESC")
+    Page<Notification> findByUserIdAndReadAtIsNullOrderByCreatedAtDesc(@Param("userId") Long userId, Pageable pageable);
 
-    Page<Notification> findByUserUserIdAndReadAtIsNull(Long userId, Pageable pageable);
+    @Query("SELECT n FROM Notification n WHERE n.user.userId = :userId AND n.readAt IS NULL")
+    Page<Notification> findByUserUserIdAndReadAtIsNull(@Param("userId") Long userId, Pageable pageable);
 
-    Page<Notification> findByUserUserId(Long userId, Pageable pageable);
+    @Query("SELECT n FROM Notification n WHERE n.user.userId = :userId")
+    Page<Notification> findByUserUserId(@Param("userId") Long userId, Pageable pageable);
 
-    List<Notification> findByUserIdAndDeliveryStatus(Long userId, String deliveryStatus);
+    @Query("SELECT n FROM Notification n WHERE n.user.userId = :userId AND n.deliveryStatus = :deliveryStatus")
+    List<Notification> findByUserIdAndDeliveryStatus(@Param("userId") Long userId, @Param("deliveryStatus") String deliveryStatus);
 
     @Modifying
     @Transactional

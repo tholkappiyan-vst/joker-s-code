@@ -14,9 +14,11 @@ import java.util.Optional;
 @Repository
 public interface TestcaseRepository extends JpaRepository<Testcase, Long> {
 
-    List<Testcase> findByProblemIdOrderByExecutionOrderAsc(Long problemId);
+    @Query("SELECT t FROM Testcase t WHERE t.problem.problemId = :problemId ORDER BY t.executionOrder ASC")
+    List<Testcase> findByProblemIdOrderByExecutionOrderAsc(@Param("problemId") Long problemId);
 
-    Page<Testcase> findByProblemId(Long problemId, Pageable pageable);
+    @Query("SELECT t FROM Testcase t WHERE t.problem.problemId = :problemId")
+    Page<Testcase> findByProblemId(@Param("problemId") Long problemId, Pageable pageable);
 
     @Query("SELECT t FROM Testcase t WHERE t.problem.problemId = :problemId AND t.isSample = true AND t.isHidden = false ORDER BY t.executionOrder")
     List<Testcase> findSampleTestcasesByProblemId(@Param("problemId") Long problemId);
@@ -24,7 +26,9 @@ public interface TestcaseRepository extends JpaRepository<Testcase, Long> {
     @Query("SELECT t FROM Testcase t WHERE t.problem.problemId = :problemId AND t.isHidden = true ORDER BY t.executionOrder")
     List<Testcase> findHiddenTestcasesByProblemId(@Param("problemId") Long problemId);
 
-    Optional<Testcase> findByProblemIdAndExecutionOrder(Long problemId, Integer executionOrder);
+    @Query("SELECT t FROM Testcase t WHERE t.problem.problemId = :problemId AND t.executionOrder = :executionOrder")
+    Optional<Testcase> findByProblemIdAndExecutionOrder(@Param("problemId") Long problemId, @Param("executionOrder") Integer executionOrder);
 
-    boolean existsByProblemIdAndExecutionOrder(Long problemId, Integer executionOrder);
+    @Query("SELECT CASE WHEN COUNT(t) > 0 THEN true ELSE false END FROM Testcase t WHERE t.problem.problemId = :problemId AND t.executionOrder = :executionOrder")
+    boolean existsByProblemIdAndExecutionOrder(@Param("problemId") Long problemId, @Param("executionOrder") Integer executionOrder);
 }

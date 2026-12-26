@@ -15,11 +15,14 @@ import java.util.Optional;
 @Repository
 public interface CandidateTrackAccessRepository extends JpaRepository<CandidateTrackAccess, Long> {
 
-    Optional<CandidateTrackAccess> findByCandidateIdAndTrackId(Long candidateId, Long trackId);
+    @Query("SELECT cta FROM CandidateTrackAccess cta WHERE cta.candidate.userId = :candidateId AND cta.track.trackId = :trackId")
+    Optional<CandidateTrackAccess> findByCandidateIdAndTrackId(@Param("candidateId") Long candidateId, @Param("trackId") Long trackId);
 
-    List<CandidateTrackAccess> findByCandidateId(Long candidateId);
+    @Query("SELECT cta FROM CandidateTrackAccess cta WHERE cta.candidate.userId = :candidateId")
+    List<CandidateTrackAccess> findByCandidateId(@Param("candidateId") Long candidateId);
 
-    List<CandidateTrackAccess> findByTrackId(Long trackId);
+    @Query("SELECT cta FROM CandidateTrackAccess cta WHERE cta.track.trackId = :trackId")
+    List<CandidateTrackAccess> findByTrackId(@Param("trackId") Long trackId);
 
     @Query("SELECT cta FROM CandidateTrackAccess cta WHERE cta.candidate.userId = :candidateId AND cta.track.trackId = :trackId AND cta.revokedAt IS NULL AND (cta.expiresAt IS NULL OR cta.expiresAt > :now)")
     Optional<CandidateTrackAccess> findActiveByCandidateIdAndTrackId(@Param("candidateId") Long candidateId, @Param("trackId") Long trackId, @Param("now") Instant now);

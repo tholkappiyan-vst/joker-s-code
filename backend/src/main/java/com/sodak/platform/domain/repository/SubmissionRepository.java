@@ -14,11 +14,14 @@ import java.util.Optional;
 @Repository
 public interface SubmissionRepository extends JpaRepository<Submission, Long> {
 
-    Page<Submission> findByCandidateIdAndProblemId(Long candidateId, Long problemId, Pageable pageable);
+    @Query("SELECT s FROM Submission s WHERE s.candidate.userId = :candidateId AND s.problem.problemId = :problemId")
+    Page<Submission> findByCandidateIdAndProblemId(@Param("candidateId") Long candidateId, @Param("problemId") Long problemId, Pageable pageable);
 
-    Page<Submission> findByCandidateId(Long candidateId, Pageable pageable);
+    @Query("SELECT s FROM Submission s WHERE s.candidate.userId = :candidateId")
+    Page<Submission> findByCandidateId(@Param("candidateId") Long candidateId, Pageable pageable);
 
-    List<Submission> findByCandidateIdAndProblemIdOrderBySubmittedAtDesc(Long candidateId, Long problemId);
+    @Query("SELECT s FROM Submission s WHERE s.candidate.userId = :candidateId AND s.problem.problemId = :problemId ORDER BY s.submittedAt DESC")
+    List<Submission> findByCandidateIdAndProblemIdOrderBySubmittedAtDesc(@Param("candidateId") Long candidateId, @Param("problemId") Long problemId);
 
     @Query("""
             SELECT s FROM Submission s
@@ -42,5 +45,6 @@ public interface SubmissionRepository extends JpaRepository<Submission, Long> {
             """)
     List<Submission> findByContestIdOrderBySubmittedAtDesc(@Param("contestId") Long contestId);
 
-    Optional<Submission> findByIdAndCandidateId(Long submissionId, Long candidateId);
+    @Query("SELECT s FROM Submission s WHERE s.submissionId = :submissionId AND s.candidate.userId = :candidateId")
+    Optional<Submission> findByIdAndCandidateId(@Param("submissionId") Long submissionId, @Param("candidateId") Long candidateId);
 }

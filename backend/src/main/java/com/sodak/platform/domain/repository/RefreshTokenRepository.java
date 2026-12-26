@@ -17,7 +17,8 @@ public interface RefreshTokenRepository extends JpaRepository<RefreshToken, Long
 
     Optional<RefreshToken> findByTokenHash(String tokenHash);
 
-    List<RefreshToken> findByUserId(Long userId);
+    @Query("SELECT rt FROM RefreshToken rt WHERE rt.user.userId = :userId")
+    List<RefreshToken> findByUserId(@Param("userId") Long userId);
 
     @Modifying
     @Transactional

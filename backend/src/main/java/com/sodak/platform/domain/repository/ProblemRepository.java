@@ -19,9 +19,11 @@ public interface ProblemRepository extends JpaRepository<Problem, Long>, JpaSpec
 
     boolean existsBySlug(String slug);
 
-    List<Problem> findByAuthorId(Long authorId);
+    @Query("SELECT p FROM Problem p WHERE p.author.userId = :authorId")
+    List<Problem> findByAuthorId(@Param("authorId") Long authorId);
 
-    Page<Problem> findByAuthorId(Long authorId, Pageable pageable);
+    @Query("SELECT p FROM Problem p WHERE p.author.userId = :authorId")
+    Page<Problem> findByAuthorId(@Param("authorId") Long authorId, Pageable pageable);
 
     @Query("""
             SELECT p FROM Problem p
