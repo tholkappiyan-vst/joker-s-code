@@ -9,7 +9,7 @@ BEGIN;
 -- 1. Seed roles (skip if already exist)
 INSERT INTO roles (role_name)
 VALUES ('CANDIDATE'), ('AUTHOR'), ('ADMIN'), ('SUPERADMIN')
-ON CONFLICT ON CONSTRAINT uk_role_name DO NOTHING;
+ON CONFLICT (role_name) DO NOTHING;
 
 -- 2. Create users
 INSERT INTO users (email, password_hash, account_status)

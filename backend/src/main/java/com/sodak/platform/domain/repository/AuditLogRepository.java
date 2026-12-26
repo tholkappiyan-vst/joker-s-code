@@ -18,7 +18,7 @@ public interface AuditLogRepository extends JpaRepository<AuditLog, Long> {
 
     Page<AuditLog> findByTargetTypeAndTargetIdOrderByCreatedAtDesc(String targetType, String targetId, Pageable pageable);
 
-    @Query("SELECT a FROM AuditLog a WHERE a.actorUserId = :actorId AND a.createdAt >= :from AND a.createdAt <= :to ORDER BY a.createdAt DESC")
+    @Query("SELECT a FROM AuditLog a WHERE a.actor.userId = :actorId AND a.createdAt >= :from AND a.createdAt <= :to ORDER BY a.createdAt DESC")
     List<AuditLog> findByActorAndDateRange(@Param("actorId") Long actorId, @Param("from") Instant from, @Param("to") Instant to);
 
     Page<AuditLog> findByActionAndTargetType(String action, String targetType, Pageable pageable);
