@@ -43,12 +43,6 @@ public class TrackEnrollment {
     @Enumerated(EnumType.STRING)
     private EnrollmentStatus status = EnrollmentStatus.ACTIVE;
 
-    @Column(name = "progress_percent", nullable = false)
-    private Integer progressPercent = 0;
-
-    @Column(name = "completed_problems", nullable = false)
-    private Integer completedProblems = 0;
-
     @Column(name = "completed_at")
     private Instant completedAt;
 

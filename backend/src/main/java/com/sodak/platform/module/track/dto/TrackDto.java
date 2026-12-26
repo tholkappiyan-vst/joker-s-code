@@ -14,16 +14,13 @@ import java.time.Instant;
 @AllArgsConstructor
 public class TrackDto {
     private Long trackId;
-    private String slug;
-    private String title;
+    private String trackName;
     private String description;
-    private String thumbnailUrl;
     private Track.TrackStatus status;
-    private Track.TrackDifficulty difficulty;
-    private Integer estimatedHours;
-    private Boolean isPublic;
+    private Track.Visibility visibility;
     private Instant createdAt;
     private Instant updatedAt;
+    private Instant publishedAt;
     private Long authorId;
     private String authorName;
     private Integer problemCount;

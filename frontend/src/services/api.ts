@@ -140,8 +140,9 @@ export const apiHelpers = {
     get: (trackId: number) => api.get(`/tracks/${trackId}`),
     enroll: (trackId: number) => api.post(`/tracks/${trackId}/enroll`),
     problem: (trackId: number, slug: string) => api.get(`/tracks/${trackId}/problems/${slug}`),
-    myStatus: (trackId: number) => api.get(`/tracks/${trackId}/me/status`),
-    complete: (trackId: number) => api.post(`/tracks/${trackId}/me/complete`),
+    myStatus: (trackId: number) => api.get(`/tracks/${trackId}/enrollment`),
+    myEnrollments: (params?: { status?: string; page?: number; size?: number }) =>
+      api.get('/tracks/my/enrollments', { params }),
   },
 
   // Submissions

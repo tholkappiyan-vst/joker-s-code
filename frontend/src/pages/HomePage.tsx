@@ -247,27 +247,23 @@ const HomePage: React.FC = () => {
             {popularTracks?.data?.content?.map((track: any) => (
               <Link key={track.trackId} to={`/tracks/${track.trackId}`} className="block">
                 <div className="bg-white rounded-xl border border-gray-200 overflow-hidden hover:shadow-lg hover:border-primary-300 transition-all duration-200">
-                  {track.thumbnailUrl ? (
-                    <img src={track.thumbnailUrl} alt={track.title} className="w-full h-48 object-cover" />
-                  ) : (
-                    <div className="w-full h-48 bg-gradient-to-br from-primary-500 to-primary-700 flex items-center justify-center">
-                      <BookOpenIcon className="w-16 h-16 text-white/50" />
-                    </div>
-                  )}
+                  <div className="w-full h-48 bg-gradient-to-br from-primary-500 to-primary-700 flex items-center justify-center">
+                    <BookOpenIcon className="w-16 h-16 text-white/50" />
+                  </div>
                   <div className="p-6">
                     <div className="flex items-center gap-2 mb-2">
                       <span className={`px-2 py-1 rounded-full text-xs font-medium ${
-                        track.difficulty === 'BEGINNER' ? 'bg-green-100 text-green-700' :
-                        track.difficulty === 'INTERMEDIATE' ? 'bg-yellow-100 text-yellow-700' :
+                        track.visibility === 'PUBLIC' ? 'bg-green-100 text-green-700' :
+                        track.visibility === 'RESTRICTED' ? 'bg-yellow-100 text-yellow-700' :
                         'bg-red-100 text-red-700'
                       }`}>
-                        {track.difficulty}
+                        {track.visibility}
                       </span>
                     </div>
-                    <h3 className="font-semibold text-gray-900 mb-2">{track.title}</h3>
+                    <h3 className="font-semibold text-gray-900 mb-2">{track.trackName}</h3>
                     <p className="text-sm text-gray-500 mb-4 line-clamp-2">{track.description}</p>
                     <div className="flex items-center justify-between text-sm text-gray-500">
-                      <span>{track.problemCount} problems • ~{track.estimatedHours}h</span>
+                      <span>{track.problemCount} problems</span>
                       <span>{track.enrollmentCount} enrolled</span>
                     </div>
                   </div>

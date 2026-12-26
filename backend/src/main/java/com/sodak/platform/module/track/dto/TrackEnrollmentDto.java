@@ -14,13 +14,10 @@ import java.time.Instant;
 public class TrackEnrollmentDto {
     private Long enrollmentId;
     private Long trackId;
-    private String trackSlug;
-    private String trackTitle;
+    private String trackName;
     private Long userId;
     private String userName;
-    private String status; // ACTIVE, COMPLETED, DROPPED
-    private Integer progressPercent;
-    private Integer completedProblems;
+    private String status;
     private Integer totalProblems;
     private Instant enrolledAt;
     private Instant completedAt;

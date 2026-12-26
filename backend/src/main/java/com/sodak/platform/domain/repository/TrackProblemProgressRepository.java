@@ -13,11 +13,13 @@ import java.util.Optional;
 @Repository
 public interface TrackProblemProgressRepository extends JpaRepository<TrackProblemProgress, TrackProblemProgressId> {
 
-    List<TrackProblemProgress> findByEnrollmentId(Long enrollmentId);
+    List<TrackProblemProgress> findByEnrollmentEnrollmentId(Long enrollmentId);
 
-    Optional<TrackProblemProgress> findByEnrollmentIdAndProblemId(Long enrollmentId, Long problemId);
+    default List<TrackProblemProgress> findByEnrollmentId(Long enrollmentId) {
+        return findByEnrollmentEnrollmentId(enrollmentId);
+    }
 
-    @Query("SELECT tpp FROM TrackProblemProgress tpp WHERE tpp.enrollment.enrollmentId = :enrollmentId AND tpp.trackProblem.id.trackId = :trackId AND tpp.trackProblem.id.problemId = :problemId")
+    @Query("SELECT tpp FROM TrackProblemProgress tpp WHERE tpp.enrollment.enrollmentId = :enrollmentId AND tpp.trackId = :trackId AND tpp.problemId = :problemId")
     Optional<TrackProblemProgress> findByEnrollmentIdAndTrackProblemId(
             @Param("enrollmentId") Long enrollmentId,
             @Param("trackId") Long trackId,

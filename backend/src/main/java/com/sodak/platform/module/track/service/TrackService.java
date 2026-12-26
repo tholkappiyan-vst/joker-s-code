@@ -19,7 +19,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.util.List;
-import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor
@@ -44,9 +43,8 @@ public class TrackService {
         Page<Track> tracks = trackRepository.findWithFilters(
                 filter.getSearch(),
                 filter.getStatus(),
-                filter.getDifficulty(),
+                filter.getVisibility(),
                 filter.getAuthorId(),
-                filter.getIsPublic(),
                 currentUser != null ? currentUser.getUserId() : null,
                 pageable
         );
@@ -58,7 +56,8 @@ public class TrackService {
         Track track = trackRepository.findByIdWithDetails(trackId)
                 .orElseThrow(() -> new BusinessException("TRACK_NOT_FOUND", "Track not found"));
 
-        if (!track.getIsPublic() && (currentUser == null || (!track.getAuthor().getUserId().equals(currentUser.getUserId())
+        if (track.getVisibility() != Track.Visibility.PUBLIC
+                && (currentUser == null || (!track.getAuthor().getUserId().equals(currentUser.getUserId())
                 && !currentUser.hasRole("ADMIN") && !currentUser.hasRole("SUPERADMIN")))) {
             throw new BusinessException("ACCESS_DENIED", "Track is not public");
         }
@@ -67,7 +66,7 @@ public class TrackService {
     }
 
     public ApiResponse<List<TrackProblemDto>> getTrackProblems(Long trackId, JwtUserDetails currentUser) {
-        Track track = trackRepository.findByIdWithDetails(trackId)
+        trackRepository.findByIdWithDetails(trackId)
                 .orElseThrow(() -> new BusinessException("TRACK_NOT_FOUND", "Track not found"));
 
         TrackEnrollment enrollment = null;
@@ -98,7 +97,8 @@ public class TrackService {
         Track track = trackRepository.findById(trackId)
                 .orElseThrow(() -> new BusinessException("TRACK_NOT_FOUND", "Track not found"));
 
-        if (!track.getIsPublic() && !track.getAuthor().getUserId().equals(currentUser.getUserId())) {
+        if (track.getVisibility() != Track.Visibility.PUBLIC
+                && !track.getAuthor().getUserId().equals(currentUser.getUserId())) {
             throw new BusinessException("ACCESS_DENIED", "Cannot enroll in private track");
         }
 
@@ -115,14 +115,13 @@ public class TrackService {
 
         enrollment = trackEnrollmentRepository.save(enrollment);
 
-        // Initialize progress for all track problems
         List<TrackProblem> trackProblems = trackProblemRepository.findByTrackIdOrderByOrderIndexAsc(trackId);
         for (TrackProblem tp : trackProblems) {
             TrackProblemProgress progress = TrackProblemProgress.builder()
                     .enrollment(enrollment)
-                    .trackProblem(tp)
+                    .problemId(tp.getProblem().getProblemId())
+                    .trackId(track.getTrackId())
                     .status(TrackProblemProgress.ProgressStatus.NOT_STARTED)
-                    .attemptsCount(0)
                     .build();
             trackProblemProgressRepository.save(progress);
         }
@@ -168,7 +167,7 @@ public class TrackService {
         TrackEnrollment enrollment = trackEnrollmentRepository.findByTrackIdAndUserId(trackId, currentUser.getUserId())
                 .orElseThrow(() -> new BusinessException("NOT_ENROLLED", "Not enrolled in this track"));
 
-        TrackProblem tp = trackProblemRepository.findByTrackIdAndProblemId(trackId, problemId)
+        trackProblemRepository.findByTrackIdAndProblemId(trackId, problemId)
                 .orElseThrow(() -> new BusinessException("PROBLEM_NOT_IN_TRACK", "Problem not found in this track"));
 
         TrackProblemProgress progress = trackProblemProgressRepository.findByEnrollmentIdAndTrackProblemId(
@@ -177,28 +176,22 @@ public class TrackService {
 
         if (progressDto.getStatus() != null) {
             progress.setStatus(TrackProblemProgress.ProgressStatus.valueOf(progressDto.getStatus()));
-            if (progress.getStatus() == TrackProblemProgress.ProgressStatus.COMPLETED && progress.getCompletedAt() == null) {
-                progress.setCompletedAt(Instant.now());
+            if (progress.getStatus() == TrackProblemProgress.ProgressStatus.SOLVED && progress.getSolvedAt() == null) {
+                progress.setSolvedAt(Instant.now());
             }
         }
-        if (progressDto.getBestScore() != null && progressDto.getBestScore() > progress.getBestScore()) {
-            progress.setBestScore(progressDto.getBestScore());
+        if (progressDto.getBestSubmissionId() != null) {
+            progress.setBestSubmissionId(progressDto.getBestSubmissionId());
         }
-        if (progressDto.getAttemptsCount() != null) {
-            progress.setAttemptsCount(progress.getAttemptsCount() + progressDto.getAttemptsCount());
-        }
-        progress.setLastAttemptAt(Instant.now());
 
         trackProblemProgressRepository.save(progress);
 
-        // Update overall progress - recalculate from progress records
         long totalProblems = trackProblemRepository.countByTrackId(trackId);
-        long completedCount = trackProblemProgressRepository.findByEnrollmentId(enrollment.getEnrollmentId()).stream()
-                .filter(p -> p.getStatus() == TrackProblemProgress.ProgressStatus.COMPLETED)
+        long solvedCount = trackProblemProgressRepository.findByEnrollmentId(enrollment.getEnrollmentId()).stream()
+                .filter(p -> p.getStatus() == TrackProblemProgress.ProgressStatus.SOLVED)
                 .count();
-        int progressPercent = totalProblems > 0 ? (int) (((double) completedCount / totalProblems) * 100) : 0;
 
-        if (completedCount == totalProblems && totalProblems > 0 && enrollment.getStatus() == TrackEnrollment.EnrollmentStatus.ACTIVE) {
+        if (solvedCount == totalProblems && totalProblems > 0 && enrollment.getStatus() == TrackEnrollment.EnrollmentStatus.ACTIVE) {
             enrollment.setStatus(TrackEnrollment.EnrollmentStatus.COMPLETED);
             enrollment.setCompletedAt(Instant.now());
         }

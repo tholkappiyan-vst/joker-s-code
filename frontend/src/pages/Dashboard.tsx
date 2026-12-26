@@ -207,19 +207,16 @@ const Dashboard: React.FC = () => {
                     <Link key={enrollment.enrollmentId} to={`/tracks/${enrollment.trackId}`} className="block p-4 hover:bg-gray-50 transition-colors">
                       <div className="flex items-center justify-between">
                         <div className="flex-1">
-                          <p className="font-medium text-gray-900">{enrollment.trackTitle}</p>
-                          <div className="mt-2">
-                            <div className="flex items-center justify-between text-xs mb-1">
-                              <span className="text-gray-500">Progress</span>
-                              <span className="font-medium">{enrollment.progressPercent}%</span>
-                            </div>
-                            <div className="h-2 bg-gray-200 rounded-full overflow-hidden">
-                              <div
-                                className="h-full bg-primary-600 rounded-full transition-all duration-300"
-                                style={{ width: `${enrollment.progressPercent}%` }}
-                              ></div>
-                            </div>
-                          </div>
+                          <p className="font-medium text-gray-900">{enrollment.trackName}</p>
+                          <p className="text-sm text-gray-500 mt-1">
+                            {enrollment.totalProblems} problems
+                            <span className={`ml-2 px-2 py-0.5 rounded-full text-xs font-medium ${
+                              enrollment.status === 'COMPLETED' ? 'bg-green-100 text-green-700' :
+                              'bg-blue-100 text-blue-700'
+                            }`}>
+                              {enrollment.status}
+                            </span>
+                          </p>
                         </div>
                       </div>
                     </Link>

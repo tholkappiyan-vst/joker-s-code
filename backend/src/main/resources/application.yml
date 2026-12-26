@@ -31,14 +31,6 @@ spring:
           time_zone: UTC
         jdbc.lob.non_contextual_creation: true
 
-  flyway:
-    enabled: false
-    baseline-on-migrate: true
-    locations: classpath:db/migration
-    sql-migration-prefix: V
-    sql-migration-suffixes: .sql
-    repeatable-sql-migration-prefix: R
-
   security:
     oauth2:
       resourceserver:
@@ -85,7 +77,7 @@ management:
   endpoints:
     web:
       exposure:
-        include: health,info,metrics,prometheus,flyway
+        include: health,info,metrics,prometheus
   endpoint:
     health:
       show-details: when-authorized
@@ -115,8 +107,8 @@ sodak:
     audience: ${JWT_AUDIENCE:sodak-client}
 
   judge0:
-    base-url: ${JUDGE0_BASE_URL:http://localhost:2358}
-    api-key: ${JUDGE0_API_KEY:}
+    base-url: ${JUDGE0_BASE_URL:http://54.252.115.68:2358}
+    api-key: ${JUDGE0_API_KEY:e160767694638264106600e06a00225da537a4e20c3fc714}
     timeout-seconds: ${JUDGE0_TIMEOUT:30}
     max-retries: ${JUDGE0_MAX_RETRIES:3}
 
@@ -157,9 +149,6 @@ spring:
       hibernate:
         format_sql: true
 
-  flyway:
-    enabled: false
-
 logging:
   level:
     com.sodak.platform: DEBUG
@@ -180,9 +169,6 @@ spring:
     hibernate:
       ddl-auto: create-drop
     show-sql: false
-
-  flyway:
-    enabled: false
 
 logging:
   level:

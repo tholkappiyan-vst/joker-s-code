@@ -12,7 +12,7 @@ import java.util.Objects;
 @Builder
 public class ContestStandingsId implements Serializable {
 
-    private Long contestRegistration;
+    private Long contest;
     private Long candidate;
 
     @Override
@@ -20,11 +20,11 @@ public class ContestStandingsId implements Serializable {
         if (this == o) return true;
         if (o == null || getClass() != o.getClass()) return false;
         ContestStandingsId that = (ContestStandingsId) o;
-        return Objects.equals(contestRegistration, that.contestRegistration) && Objects.equals(candidate, that.candidate);
+        return Objects.equals(contest, that.contest) && Objects.equals(candidate, that.candidate);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(contestRegistration, candidate);
+        return Objects.hash(contest, candidate);
     }
 }

@@ -30,9 +30,12 @@ public interface TrackEnrollmentRepository extends JpaRepository<TrackEnrollment
 
     boolean existsByTrackIdAndCandidateId(Long trackId, Long candidateId);
 
-    Optional<TrackEnrollment> findByTrackIdAndUserId(Long trackId, Long userId);
+    @Query("SELECT te FROM TrackEnrollment te WHERE te.track.trackId = :trackId AND te.candidate.userId = :userId")
+    Optional<TrackEnrollment> findByTrackIdAndUserId(@Param("trackId") Long trackId, @Param("userId") Long userId);
 
-    Page<TrackEnrollment> findByUserIdAndStatus(Long userId, TrackEnrollment.EnrollmentStatus status, Pageable pageable);
+    @Query("SELECT te FROM TrackEnrollment te WHERE te.candidate.userId = :userId AND te.status = :status")
+    Page<TrackEnrollment> findByUserIdAndStatus(@Param("userId") Long userId, @Param("status") TrackEnrollment.EnrollmentStatus status, Pageable pageable);
 
-    Page<TrackEnrollment> findByUserId(Long userId, Pageable pageable);
+    @Query("SELECT te FROM TrackEnrollment te WHERE te.candidate.userId = :userId")
+    Page<TrackEnrollment> findByUserId(@Param("userId") Long userId, Pageable pageable);
 }

@@ -13,8 +13,6 @@ import java.time.Instant;
 @AllArgsConstructor
 public class TrackProblemProgressDto {
     private String status;
-    private Integer bestScore;
-    private Integer attemptsCount;
-    private Instant lastAttemptAt;
-    private Instant completedAt;
+    private Instant solvedAt;
+    private Long bestSubmissionId;
 }

@@ -19,8 +19,8 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
 import java.util.List;
-import java.util.Map;
 import java.util.stream.Collectors;
 
 @Service
@@ -37,19 +37,13 @@ public class TrackAuthoringService {
 
     @Transactional
     public ApiResponse<TrackDto> createTrack(TrackAuthoringDto request, JwtUserDetails currentUser) {
-        if (trackRepository.existsBySlug(request.getSlug())) {
-            throw new BusinessException("SLUG_EXISTS", "Track slug already exists");
-        }
-
         Track track = Track.builder()
-                .slug(request.getSlug())
-                .title(request.getTitle())
+                .trackName(request.getTrackName())
                 .description(request.getDescription())
-                .thumbnailUrl(request.getThumbnailUrl())
                 .status(Track.TrackStatus.DRAFT)
-                .difficulty(Track.TrackDifficulty.valueOf(request.getDifficulty().toUpperCase()))
-                .estimatedHours(request.getEstimatedHours())
-                .isPublic(request.getIsPublic() != null ? request.getIsPublic() : false)
+                .visibility(request.getVisibility() != null
+                        ? Track.Visibility.valueOf(request.getVisibility().toUpperCase())
+                        : Track.Visibility.PUBLIC)
                 .author(currentUser.getUser())
                 .build();
 
@@ -72,24 +66,16 @@ public class TrackAuthoringService {
             throw new BusinessException("INVALID_STATUS", "Cannot update archived track");
         }
 
-        if (!track.getSlug().equals(request.getSlug()) && trackRepository.existsBySlug(request.getSlug())) {
-            throw new BusinessException("SLUG_EXISTS", "Track slug already exists");
+        track.setTrackName(request.getTrackName());
+        track.setDescription(request.getDescription());
+        if (request.getVisibility() != null) {
+            track.setVisibility(Track.Visibility.valueOf(request.getVisibility().toUpperCase()));
         }
 
-        track.setTitle(request.getTitle());
-        track.setDescription(request.getDescription());
-        track.setThumbnailUrl(request.getThumbnailUrl());
-        track.setDifficulty(Track.TrackDifficulty.valueOf(request.getDifficulty().toUpperCase()));
-        track.setEstimatedHours(request.getEstimatedHours());
-        track.setIsPublic(request.getIsPublic() != null ? request.getIsPublic() : track.getIsPublic());
-
-        // Update problems if provided
         if (request.getProblems() != null) {
-            // Remove existing problems
             trackProblemLanguageRepository.deleteByTrackProblemsTrackId(trackId);
             trackProblemRepository.deleteByTrackId(trackId);
 
-            // Add new problems
             for (TrackProblemInputDto p : request.getProblems()) {
                 addProblemInternal(track, p);
             }
@@ -128,6 +114,7 @@ public class TrackAuthoringService {
         }
 
         track.setStatus(Track.TrackStatus.PUBLISHED);
+        track.setPublishedAt(Instant.now());
         trackRepository.save(track);
         return ApiResponse.success(null, "Track published");
     }
@@ -159,16 +146,15 @@ public class TrackAuthoringService {
 
     @Transactional
     public ApiResponse<Void> updateProblemLanguages(Long trackId, Long problemId, List<Long> languageIds, JwtUserDetails currentUser) {
-        Track track = getAuthorizedTrack(trackId, currentUser);
+        getAuthorizedTrack(trackId, currentUser);
 
-        TrackProblem tp = trackProblemRepository.findByTrackIdAndProblemId(trackId, problemId)
+        trackProblemRepository.findByTrackIdAndProblemId(trackId, problemId)
                 .orElseThrow(() -> new BusinessException("PROBLEM_NOT_IN_TRACK", "Problem not found in this track"));
 
-        // Delete existing languages
         trackProblemLanguageRepository.deleteByTrackProblemId(trackId, problemId);
 
-        // Add new languages
         if (languageIds != null && !languageIds.isEmpty()) {
+            TrackProblem tp = trackProblemRepository.findByTrackIdAndProblemId(trackId, problemId).get();
             for (Long langId : languageIds) {
                 Language language = languageRepository.findById(langId)
                         .orElseThrow(() -> new BusinessException("LANGUAGE_NOT_FOUND", "Language not found: " + langId));
@@ -239,14 +225,13 @@ public class TrackAuthoringService {
                 .track(track)
                 .problem(problem)
                 .orderIndex(request.getProblemOrder())
-                .estimatedMinutes(request.getEstimatedMinutes())
                 .build();
 
         tp = trackProblemRepository.save(tp);
 
         if (request.getLanguageSlugs() != null) {
             for (String langSlug : request.getLanguageSlugs()) {
-                Language language = languageRepository.findBySlug(langSlug)
+                Language language = languageRepository.findByLanguageName(langSlug)
                         .orElseThrow(() -> new BusinessException("LANGUAGE_NOT_FOUND", "Language not found: " + langSlug));
 
                 TrackProblemLanguage tpl = TrackProblemLanguage.builder()
@@ -260,14 +245,13 @@ public class TrackAuthoringService {
         return tp;
     }
 
-    private com.sodak.platform.module.track.dto.TrackProblemDto toProblemDto(TrackProblem tp) {
-        return com.sodak.platform.module.track.dto.TrackProblemDto.builder()
+    private TrackProblemDto toProblemDto(TrackProblem tp) {
+        return TrackProblemDto.builder()
                 .problemId(tp.getProblem().getProblemId())
                 .slug(tp.getProblem().getSlug())
                 .title(tp.getProblem().getTitle())
                 .difficulty(tp.getProblem().getDifficulty().name())
                 .problemOrder(tp.getOrderIndex())
-                .estimatedMinutes(tp.getEstimatedMinutes())
                 .build();
     }
 }

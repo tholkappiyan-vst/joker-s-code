@@ -17,7 +17,6 @@ public class TrackProblemDto {
     private String title;
     private String difficulty;
     private Integer problemOrder;
-    private Integer estimatedMinutes;
     private List<String> tagNames;
     private List<String> languageSlugs;
     private TrackProblemProgressDto progress;

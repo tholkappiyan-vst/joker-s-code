@@ -12,12 +12,8 @@ import java.util.List;
 @NoArgsConstructor
 @AllArgsConstructor
 public class TrackAuthoringDto {
-    private String slug;
-    private String title;
+    private String trackName;
     private String description;
-    private String thumbnailUrl;
-    private String difficulty;
-    private Integer estimatedHours;
-    private Boolean isPublic;
+    private String visibility;
     private List<TrackProblemInputDto> problems;
 }

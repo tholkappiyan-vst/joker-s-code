@@ -30,9 +30,6 @@ public class TrackProblem {
     @Column(name = "order_index", nullable = false)
     private Integer orderIndex;
 
-    @Column(name = "estimated_minutes")
-    private Integer estimatedMinutes;
-
     @OneToMany(mappedBy = "trackProblem", cascade = CascadeType.ALL, orphanRemoval = true)
     @Builder.Default
     private List<TrackProblemLanguage> trackProblemLanguages = new ArrayList<>();

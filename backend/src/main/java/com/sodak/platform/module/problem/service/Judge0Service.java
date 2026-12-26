@@ -1,5 +1,6 @@
 package com.sodak.platform.module.problem.service;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.sodak.platform.common.exception.BusinessException;
 import com.sodak.platform.domain.entity.Testcase;
 import com.sodak.platform.sodak.judge0.Judge0Properties;
@@ -8,7 +9,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 import org.springframework.web.reactive.function.client.WebClient;
-import reactor.core.publisher.Mono;
 
 import java.time.Duration;
 import java.util.Base64;
@@ -105,10 +105,14 @@ public class Judge0Service {
     @lombok.Data
     @lombok.Builder
     public static class SubmissionRequest {
+        @JsonProperty("source_code")
         private String sourceCode;
+        @JsonProperty("language_id")
         private Integer languageId;
         private String stdin;
+        @JsonProperty("cpu_time_limit")
         private Double cpuTimeLimit;
+        @JsonProperty("memory_limit")
         private Long memoryLimit;
     }
 
@@ -121,6 +125,7 @@ public class Judge0Service {
     public static class SubmissionDetail {
         private String stdout;
         private String stderr;
+        @JsonProperty("compile_output")
         private String compileOutput;
         private Status status;
         private Double time;

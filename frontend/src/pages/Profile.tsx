@@ -356,24 +356,19 @@ const Profile: React.FC = () => {
                         📚
                       </div>
                       <div>
-                        <h3 className="font-semibold text-gray-900">{track.title}</h3>
+                        <h3 className="font-semibold text-gray-900">{track.trackName}</h3>
                         <div className="flex items-center gap-4 text-sm text-gray-500 mt-1">
-                          <span>Progress: {track.progressPercent}%</span>
-                          <span>{track.completedProblems}/{track.totalProblems} solved</span>
+                          <span>{track.problemCount} problems</span>
+                          <span>{track.enrollmentCount} enrolled</span>
                           <span className={`px-2 py-0.5 rounded-full text-xs ${
-                            track.status === 'COMPLETED' ? 'bg-green-100 text-green-700' :
-                            'bg-blue-100 text-blue-700'
+                            track.visibility === 'PUBLIC' ? 'bg-green-100 text-green-700' :
+                            track.visibility === 'RESTRICTED' ? 'bg-yellow-100 text-yellow-700' :
+                            'bg-red-100 text-red-700'
                           }`}>
-                            {track.status}
+                            {track.visibility}
                           </span>
                         </div>
                       </div>
-                    </div>
-                    <div className="w-24 h-3 bg-gray-200 rounded-full overflow-hidden">
-                      <div
-                        className="h-full bg-primary-600 rounded-full transition-all duration-300"
-                        style={{ width: `${track.progressPercent}%` }}
-                      ></div>
                     </div>
                   </div>
                 </div>

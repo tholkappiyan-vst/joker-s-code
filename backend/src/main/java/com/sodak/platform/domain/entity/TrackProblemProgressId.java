@@ -13,7 +13,7 @@ import java.util.Objects;
 public class TrackProblemProgressId implements Serializable {
 
     private Long enrollment;
-    private TrackProblemId trackProblem;
+    private Long problemId;
 
     @Override
     public boolean equals(Object o) {
@@ -21,11 +21,11 @@ public class TrackProblemProgressId implements Serializable {
         if (o == null || getClass() != o.getClass()) return false;
         TrackProblemProgressId that = (TrackProblemProgressId) o;
         return Objects.equals(enrollment, that.enrollment)
-                && Objects.equals(trackProblem, that.trackProblem);
+                && Objects.equals(problemId, that.problemId);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(enrollment, trackProblem);
+        return Objects.hash(enrollment, problemId);
     }
 }

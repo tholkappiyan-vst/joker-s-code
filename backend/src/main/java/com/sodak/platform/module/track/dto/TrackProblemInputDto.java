@@ -14,6 +14,5 @@ import java.util.List;
 public class TrackProblemInputDto {
     private Long problemId;
     private Integer problemOrder;
-    private Integer estimatedMinutes;
     private List<String> languageSlugs;
 }

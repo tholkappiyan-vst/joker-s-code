@@ -22,6 +22,6 @@ public interface ContestStandingsRepository extends JpaRepository<ContestStandin
 
     List<ContestStandings> findByCandidateId(Long candidateId);
 
-    @Query("SELECT cs FROM ContestStandings cs WHERE cs.contestId = :contestId ORDER BY cs.totalScore DESC, cs.penaltySeconds ASC, cs.lastAcceptedAt ASC")
+    @Query("SELECT cs FROM ContestStandings cs WHERE cs.contest.contestId = :contestId ORDER BY cs.totalScore DESC, cs.penaltySeconds ASC, cs.lastAcceptedAt ASC")
     List<ContestStandings> findByContestIdOrderByRank(@Param("contestId") Long contestId);
 }

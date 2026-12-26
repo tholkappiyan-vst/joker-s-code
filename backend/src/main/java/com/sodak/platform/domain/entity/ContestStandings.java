@@ -2,7 +2,6 @@ package com.sodak.platform.domain.entity;
 
 import jakarta.persistence.*;
 import lombok.*;
-import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
 import java.math.BigDecimal;
@@ -24,14 +23,12 @@ public class ContestStandings {
 
     @Id
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "contest_id", nullable = false,
-            foreignKey = @ForeignKey(name = "fk_standings_registration_contest"))
-    private ContestRegistration contestRegistration;
+    @JoinColumn(name = "contest_id", nullable = false)
+    private Contest contest;
 
     @Id
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "candidate_id", nullable = false,
-            foreignKey = @ForeignKey(name = "fk_standings_registration_candidate"))
+    @JoinColumn(name = "candidate_id", nullable = false)
     private User candidate;
 
     @Column(name = "total_score", nullable = false, precision = 10, scale = 2)

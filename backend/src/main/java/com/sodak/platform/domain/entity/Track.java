@@ -23,17 +23,11 @@ public class Track {
     @Column(name = "track_id")
     private Long trackId;
 
-    @Column(name = "slug", nullable = false, unique = true, length = 100)
-    private String slug;
-
-    @Column(name = "title", nullable = false, length = 255)
-    private String title;
+    @Column(name = "track_name", nullable = false)
+    private String trackName;
 
     @Column(name = "description", columnDefinition = "TEXT")
     private String description;
-
-    @Column(name = "thumbnail_url", length = 500)
-    private String thumbnailUrl;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "author_id", nullable = false)
@@ -43,15 +37,9 @@ public class Track {
     @Enumerated(EnumType.STRING)
     private TrackStatus status = TrackStatus.DRAFT;
 
-    @Column(name = "difficulty", nullable = false, length = 20)
+    @Column(name = "visibility", nullable = false, length = 20)
     @Enumerated(EnumType.STRING)
-    private TrackDifficulty difficulty = TrackDifficulty.BEGINNER;
-
-    @Column(name = "estimated_hours")
-    private Integer estimatedHours;
-
-    @Column(name = "is_public", nullable = false)
-    private Boolean isPublic = false;
+    private Visibility visibility = Visibility.PUBLIC;
 
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
@@ -74,10 +62,6 @@ public class Track {
 
     public enum TrackStatus {
         DRAFT, PUBLISHED, ARCHIVED
-    }
-
-    public enum TrackDifficulty {
-        BEGINNER, INTERMEDIATE, ADVANCED
     }
 
     public enum Visibility {

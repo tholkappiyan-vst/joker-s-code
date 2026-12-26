@@ -69,6 +69,10 @@ const TrackDetail: React.FC = () => {
   const isEnrolled = enrollment?.data?.status === 'ACTIVE' || enrollment?.data?.status === 'COMPLETED';
   const isCompleted = enrollment?.data?.status === 'COMPLETED';
 
+  const solvedCount = problems?.data?.filter((tp: any) => tp.progress?.status === 'SOLVED').length || 0;
+  const totalCount = problems?.data?.length || t.problemCount || 0;
+  const progressPercent = totalCount > 0 ? Math.round((solvedCount / totalCount) * 100) : 0;
+
   return (
     <div className="min-h-screen bg-gray-50">
       {/* Header */}
@@ -88,24 +92,19 @@ const TrackDetail: React.FC = () => {
                 <div className="flex items-center gap-2">
                   <p className="text-sm text-gray-500">Track</p>
                   <span className={`px-2 py-1 rounded-full text-xs font-medium ${
-                    t.difficulty === 'BEGINNER' ? 'bg-green-100 text-green-700' :
-                    t.difficulty === 'INTERMEDIATE' ? 'bg-yellow-100 text-yellow-700' :
+                    t.visibility === 'PUBLIC' ? 'bg-green-100 text-green-700' :
+                    t.visibility === 'RESTRICTED' ? 'bg-yellow-100 text-yellow-700' :
                     'bg-red-100 text-red-700'
                   }`}>
-                    {t.difficulty}
+                    {t.visibility}
                   </span>
-                  {t.isPublic && (
-                    <span className="px-2 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-700">
-                      Public
-                    </span>
-                  )}
                 </div>
-                <h1 className="text-xl font-bold text-gray-900">{t.title}</h1>
+                <h1 className="text-xl font-bold text-gray-900">{t.trackName}</h1>
               </div>
             </div>
 
             <div className="flex items-center gap-3">
-              {isAuthenticated && !isEnrolled && t.isPublic && (
+              {isAuthenticated && !isEnrolled && t.visibility === 'PUBLIC' && (
                 <button
                   onClick={() => enrollMutation.mutate()}
                   disabled={enrollMutation.isPending}
@@ -124,7 +123,7 @@ const TrackDetail: React.FC = () => {
               )}
               {isAuthenticated && isCompleted && (
                 <span className="px-4 py-2 bg-green-100 text-green-700 rounded-lg font-medium">
-                  Completed ✓
+                  Completed
                 </span>
               )}
             </div>
@@ -135,14 +134,10 @@ const TrackDetail: React.FC = () => {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* Track Info Bar */}
         <div className="bg-white rounded-xl border border-gray-200 p-6 mb-6">
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             <div>
               <p className="text-sm text-gray-500">Problems</p>
               <p className="text-2xl font-bold text-gray-900">{t.problemCount}</p>
-            </div>
-            <div>
-              <p className="text-sm text-gray-500">Estimated Time</p>
-              <p className="text-2xl font-bold text-gray-900">{t.estimatedHours}h</p>
             </div>
             <div>
               <p className="text-sm text-gray-500">Enrolled</p>
@@ -151,25 +146,25 @@ const TrackDetail: React.FC = () => {
             <div>
               <p className="text-sm text-gray-500">Your Progress</p>
               <p className="text-2xl font-bold text-gray-900">
-                {enrollment?.data?.progressPercent || 0}%
+                {isEnrolled ? `${progressPercent}%` : 'N/A'}
               </p>
             </div>
           </div>
 
-          {isEnrolled && enrollment?.data && (
+          {isEnrolled && (
             <div className="mt-6">
               <div className="flex items-center justify-between text-sm mb-2">
                 <span className="text-gray-500">Overall Progress</span>
-                <span className="font-medium text-gray-900">{enrollment.data.progressPercent}%</span>
+                <span className="font-medium text-gray-900">{progressPercent}%</span>
               </div>
               <div className="h-3 bg-gray-200 rounded-full overflow-hidden">
                 <div
                   className="h-full bg-primary-600 rounded-full transition-all duration-500"
-                  style={{ width: `${enrollment.data.progressPercent}%` }}
+                  style={{ width: `${progressPercent}%` }}
                 ></div>
               </div>
               <p className="mt-2 text-sm text-gray-500">
-                {enrollment.data.completedProblems} of {enrollment.data.totalProblems} problems completed
+                {solvedCount} of {totalCount} problems solved
               </p>
             </div>
           )}
@@ -231,20 +226,16 @@ const TrackDetail: React.FC = () => {
                   <dd className="font-medium text-gray-900">{t.authorName}</dd>
                 </div>
                 <div>
-                  <dt className="text-sm text-gray-500">Difficulty</dt>
+                  <dt className="text-sm text-gray-500">Visibility</dt>
                   <dd className="font-medium text-gray-900">
                     <span className={`px-2 py-1 rounded-full text-xs font-medium ${
-                      t.difficulty === 'BEGINNER' ? 'bg-green-100 text-green-700' :
-                      t.difficulty === 'INTERMEDIATE' ? 'bg-yellow-100 text-yellow-700' :
+                      t.visibility === 'PUBLIC' ? 'bg-green-100 text-green-700' :
+                      t.visibility === 'RESTRICTED' ? 'bg-yellow-100 text-yellow-700' :
                       'bg-red-100 text-red-700'
                     }`}>
-                      {t.difficulty}
+                      {t.visibility}
                     </span>
                   </dd>
-                </div>
-                <div>
-                  <dt className="text-sm text-gray-500">Estimated Hours</dt>
-                  <dd className="font-medium text-gray-900">{t.estimatedHours} hours</dd>
                 </div>
                 <div>
                   <dt className="text-sm text-gray-500">Status</dt>
@@ -257,10 +248,6 @@ const TrackDetail: React.FC = () => {
                       {t.status}
                     </span>
                   </dd>
-                </div>
-                <div>
-                  <dt className="text-sm text-gray-500">Visibility</dt>
-                  <dd className="font-medium text-gray-900">{t.isPublic ? 'Public' : 'Private'}</dd>
                 </div>
                 <div>
                   <dt className="text-sm text-gray-500">Created</dt>
@@ -280,10 +267,10 @@ const TrackDetail: React.FC = () => {
                     <div>
                       <p className="font-medium text-gray-900">{tp.title}</p>
                       <p className="text-sm text-gray-500">
-                        {tp.difficulty} • ~{tp.estimatedMinutes} min
+                        {tp.difficulty}
                         {tp.languageSlugs && tp.languageSlugs.length > 0 && (
                           <>
-                            {' • '}
+                            {' | '}
                             {tp.languageSlugs.join(', ')}
                           </>
                         )}
@@ -291,7 +278,7 @@ const TrackDetail: React.FC = () => {
                     </div>
                     {tp.progress && (
                       <span className={`ml-auto px-2 py-1 rounded-full text-xs font-medium ${
-                        tp.progress.status === 'COMPLETED' ? 'bg-green-100 text-green-700' :
+                        tp.progress.status === 'SOLVED' ? 'bg-green-100 text-green-700' :
                         tp.progress.status === 'ATTEMPTED' ? 'bg-yellow-100 text-yellow-700' :
                         'bg-gray-100 text-gray-700'
                       }`}>
@@ -319,7 +306,6 @@ const TrackDetail: React.FC = () => {
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">#</th>
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Problem</th>
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Difficulty</th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Est. Time</th>
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Languages</th>
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Action</th>
@@ -344,7 +330,6 @@ const TrackDetail: React.FC = () => {
                           {tp.difficulty}
                         </span>
                       </td>
-                      <td className="px-6 py-4 text-sm text-gray-500">{tp.estimatedMinutes} min</td>
                       <td className="px-6 py-4">
                         <div className="flex flex-wrap gap-1">
                           {tp.languageSlugs?.map((lang: string) => (
@@ -357,7 +342,7 @@ const TrackDetail: React.FC = () => {
                       <td className="px-6 py-4">
                         {tp.progress ? (
                           <span className={`px-2 py-1 rounded-full text-xs font-medium ${
-                            tp.progress.status === 'COMPLETED' ? 'bg-green-100 text-green-700' :
+                            tp.progress.status === 'SOLVED' ? 'bg-green-100 text-green-700' :
                             tp.progress.status === 'ATTEMPTED' ? 'bg-yellow-100 text-yellow-700' :
                             'bg-gray-100 text-gray-700'
                           }`}>
@@ -372,7 +357,7 @@ const TrackDetail: React.FC = () => {
                           to={`/editor/${tp.problemId}?track=${trackId}`}
                           className="px-3 py-1 bg-primary-600 text-white text-sm rounded-lg hover:bg-primary-700 transition-colors"
                         >
-                          {tp.progress?.status === 'COMPLETED' ? 'Review' : 'Solve'}
+                          {tp.progress?.status === 'SOLVED' ? 'Review' : 'Solve'}
                         </Link>
                       </td>
                     </tr>
@@ -383,21 +368,21 @@ const TrackDetail: React.FC = () => {
           </div>
         )}
 
-        {activeTab === 'progress' && enrollment?.data && (
+        {activeTab === 'progress' && isEnrolled && (
           <div className="space-y-6">
             <div className="bg-white rounded-xl border border-gray-200 p-6">
               <h3 className="text-lg font-semibold text-gray-900 mb-4">Detailed Progress</h3>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 <div className="text-center p-4 bg-gray-50 rounded-lg">
-                  <p className="text-4xl font-bold text-primary-600">{enrollment.data.progressPercent}%</p>
+                  <p className="text-4xl font-bold text-primary-600">{progressPercent}%</p>
                   <p className="text-sm text-gray-500">Completion</p>
                 </div>
                 <div className="text-center p-4 bg-gray-50 rounded-lg">
-                  <p className="text-4xl font-bold text-green-600">{enrollment.data.completedProblems}</p>
+                  <p className="text-4xl font-bold text-green-600">{solvedCount}</p>
                   <p className="text-sm text-gray-500">Problems Solved</p>
                 </div>
                 <div className="text-center p-4 bg-gray-50 rounded-lg">
-                  <p className="text-4xl font-bold text-gray-900">{enrollment.data.totalProblems}</p>
+                  <p className="text-4xl font-bold text-gray-900">{totalCount}</p>
                   <p className="text-sm text-gray-500">Total Problems</p>
                 </div>
               </div>
@@ -411,10 +396,7 @@ const TrackDetail: React.FC = () => {
                       <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">#</th>
                       <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Problem</th>
                       <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Best Score</th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Attempts</th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Last Attempt</th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Completed</th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Solved At</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-200">
@@ -429,7 +411,7 @@ const TrackDetail: React.FC = () => {
                         <td className="px-6 py-4">
                           {tp.progress ? (
                             <span className={`px-2 py-1 rounded-full text-xs font-medium ${
-                              tp.progress.status === 'COMPLETED' ? 'bg-green-100 text-green-700' :
+                              tp.progress.status === 'SOLVED' ? 'bg-green-100 text-green-700' :
                               tp.progress.status === 'ATTEMPTED' ? 'bg-yellow-100 text-yellow-700' :
                               'bg-gray-100 text-gray-700'
                             }`}>
@@ -441,15 +423,8 @@ const TrackDetail: React.FC = () => {
                             </span>
                           )}
                         </td>
-                        <td className="px-6 py-4 text-sm text-gray-900">
-                          {tp.progress?.bestScore !== undefined ? `${tp.progress.bestScore}%` : '-'}
-                        </td>
-                        <td className="px-6 py-4 text-sm text-gray-500">{tp.progress?.attemptsCount || 0}</td>
                         <td className="px-6 py-4 text-sm text-gray-500">
-                          {tp.progress?.lastAttemptAt ? new Date(tp.progress.lastAttemptAt).toLocaleString() : '-'}
-                        </td>
-                        <td className="px-6 py-4 text-sm text-gray-500">
-                          {tp.progress?.completedAt ? new Date(tp.progress.completedAt).toLocaleString() : '-'}
+                          {tp.progress?.solvedAt ? new Date(tp.progress.solvedAt).toLocaleString() : '-'}
                         </td>
                       </tr>
                     ))}

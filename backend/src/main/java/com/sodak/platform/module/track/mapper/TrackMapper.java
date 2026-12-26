@@ -4,7 +4,6 @@ import com.sodak.platform.domain.entity.*;
 import com.sodak.platform.module.track.dto.*;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
-import org.mapstruct.Named;
 import org.mapstruct.factory.Mappers;
 
 import java.util.List;
@@ -15,6 +14,7 @@ public interface TrackMapper {
 
     TrackMapper INSTANCE = Mappers.getMapper(TrackMapper.class);
 
+    @Mapping(target = "authorId", expression = "java(track.getAuthor() != null ? track.getAuthor().getUserId() : null)")
     @Mapping(target = "authorName", expression = "java(track.getAuthor() != null ? track.getAuthor().getCandidateProfile() != null ? track.getAuthor().getCandidateProfile().getFullName() : track.getAuthor().getAuthorProfile() != null ? track.getAuthor().getAuthorProfile().getFullName() : track.getAuthor().getEmail() : null)")
     @Mapping(target = "problemCount", expression = "java(getProblemCount(track))")
     @Mapping(target = "enrollmentCount", expression = "java(getEnrollmentCount(track))")
@@ -23,7 +23,19 @@ public interface TrackMapper {
     @Mapping(target = "tagNames", expression = "java(getTagNames(tp.getProblem()))")
     @Mapping(target = "languageSlugs", expression = "java(getLanguageSlugs(tp))")
     @Mapping(target = "progress", expression = "java(getProgress(tp, enrollment))")
+    @Mapping(target = "problemId", expression = "java(tp.getProblem().getProblemId())")
+    @Mapping(target = "slug", expression = "java(tp.getProblem().getSlug())")
+    @Mapping(target = "title", expression = "java(tp.getProblem().getTitle())")
+    @Mapping(target = "difficulty", expression = "java(tp.getProblem().getDifficulty().name())")
+    @Mapping(target = "problemOrder", source = "tp.orderIndex")
     TrackProblemDto toTrackProblemDto(TrackProblem tp, TrackEnrollment enrollment);
+
+    @Mapping(target = "trackId", expression = "java(enrollment.getTrack().getTrackId())")
+    @Mapping(target = "trackName", expression = "java(enrollment.getTrack().getTrackName())")
+    @Mapping(target = "userId", expression = "java(enrollment.getCandidate().getUserId())")
+    @Mapping(target = "userName", expression = "java(enrollment.getCandidate().getCandidateProfile() != null ? enrollment.getCandidate().getCandidateProfile().getFullName() : enrollment.getCandidate().getEmail())")
+    @Mapping(target = "totalProblems", expression = "java(enrollment.getTrack().getTrackProblems() != null ? enrollment.getTrack().getTrackProblems().size() : 0)")
+    TrackEnrollmentDto toEnrollmentDto(TrackEnrollment enrollment);
 
     default Integer getProblemCount(Track track) {
         return track.getTrackProblems() != null ? track.getTrackProblems().size() : 0;
@@ -52,19 +64,14 @@ public interface TrackMapper {
     default TrackProblemProgressDto getProgress(TrackProblem tp, TrackEnrollment enrollment) {
         if (enrollment == null) return null;
         TrackProblemProgress progress = enrollment.getProgress().stream()
-                .filter(p -> p.getTrackProblem() != null
-                        && p.getTrackProblem().getTrack() != null
-                        && p.getTrackProblem().getProblem() != null
-                        && p.getTrackProblem().getTrack().getTrackId().equals(tp.getTrack().getTrackId())
-                        && p.getTrackProblem().getProblem().getProblemId().equals(tp.getProblem().getProblemId()))
+                .filter(p -> p.getProblemId() != null
+                        && p.getProblemId().equals(tp.getProblem().getProblemId()))
                 .findFirst().orElse(null);
         if (progress == null) return null;
         return TrackProblemProgressDto.builder()
                 .status(progress.getStatus().name())
-                .bestScore(progress.getBestScore())
-                .attemptsCount(progress.getAttemptsCount())
-                .lastAttemptAt(progress.getLastAttemptAt())
-                .completedAt(progress.getCompletedAt())
+                .solvedAt(progress.getSolvedAt())
+                .bestSubmissionId(progress.getBestSubmissionId())
                 .build();
     }
 
@@ -73,6 +80,4 @@ public interface TrackMapper {
                 .map(tp -> toTrackProblemDto(tp, enrollment))
                 .collect(Collectors.toList());
     }
-
-    TrackEnrollmentDto toEnrollmentDto(TrackEnrollment enrollment);
 }

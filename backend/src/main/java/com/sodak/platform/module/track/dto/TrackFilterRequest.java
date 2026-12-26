@@ -13,9 +13,8 @@ import lombok.NoArgsConstructor;
 public class TrackFilterRequest {
     private String search;
     private Track.TrackStatus status;
-    private Track.TrackDifficulty difficulty;
+    private Track.Visibility visibility;
     private Long authorId;
-    private Boolean isPublic;
     private Integer page;
     private Integer size;
     private String sortBy;

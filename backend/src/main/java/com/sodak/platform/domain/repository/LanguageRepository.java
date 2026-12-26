@@ -14,5 +14,5 @@ public interface LanguageRepository extends JpaRepository<Language, Long> {
 
     List<Language> findByIsActiveTrue();
 
-    Optional<Language> findBySlug(String slug);
+    Optional<Language> findByLanguageName(String languageName);
 }

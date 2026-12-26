@@ -207,7 +207,7 @@ public class ContestService {
 
     private ContestStandingsDto toStandingsDto(ContestStandings s) {
         return ContestStandingsDto.builder()
-                .contestId(s.getContestRegistration().getContest().getContestId())
+                .contestId(s.getContest().getContestId())
                 .candidateId(s.getCandidate().getUserId())
                 .totalScore(s.getTotalScore())
                 .solvedCount(s.getSolvedCount())

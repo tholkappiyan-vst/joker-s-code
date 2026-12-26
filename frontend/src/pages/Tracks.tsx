@@ -78,37 +78,24 @@ const Tracks: React.FC = () => {
             {data?.data?.content?.map((track: any) => (
               <Link key={track.trackId} to={`/tracks/${track.trackId}`} className="block">
                 <div className="bg-white rounded-xl border border-gray-200 overflow-hidden hover:shadow-lg hover:border-primary-300 transition-all duration-200 h-full flex flex-col">
-                  {track.thumbnailUrl ? (
-                    <img
-                      src={track.thumbnailUrl}
-                      alt={track.title}
-                      className="w-full h-48 object-cover"
-                    />
-                  ) : (
-                    <div className="w-full h-48 bg-gradient-to-br from-primary-500 to-primary-700 flex items-center justify-center">
-                      <svg className="w-16 h-16 text-white/50" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
-                      </svg>
-                    </div>
-                  )}
+                  <div className="w-full h-48 bg-gradient-to-br from-primary-500 to-primary-700 flex items-center justify-center">
+                    <svg className="w-16 h-16 text-white/50" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+                    </svg>
+                  </div>
 
                   <div className="p-6 flex flex-col flex-1">
                     <div className="flex items-center gap-2 mb-2">
                       <span className={`px-2 py-1 rounded-full text-xs font-medium ${
-                        track.difficulty === 'BEGINNER' ? 'bg-green-100 text-green-700' :
-                        track.difficulty === 'INTERMEDIATE' ? 'bg-yellow-100 text-yellow-700' :
+                        track.visibility === 'PUBLIC' ? 'bg-green-100 text-green-700' :
+                        track.visibility === 'RESTRICTED' ? 'bg-yellow-100 text-yellow-700' :
                         'bg-red-100 text-red-700'
                       }`}>
-                        {track.difficulty}
+                        {track.visibility}
                       </span>
-                      {track.isPublic && (
-                        <span className="px-2 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-700">
-                          Public
-                        </span>
-                      )}
                     </div>
 
-                    <h3 className="text-lg font-semibold text-gray-900 mb-2 line-clamp-1">{track.title}</h3>
+                    <h3 className="text-lg font-semibold text-gray-900 mb-2 line-clamp-1">{track.trackName}</h3>
                     <p className="text-sm text-gray-500 line-clamp-2 mb-4 flex-1">{track.description}</p>
 
                     <div className="flex items-center justify-between text-sm text-gray-500">
@@ -127,13 +114,13 @@ const Tracks: React.FC = () => {
                     </div>
 
                     <div className="mt-4 pt-4 border-t border-gray-100">
-                      {track.isPublic ? (
+                      {track.visibility === 'PUBLIC' ? (
                         <span className="w-full px-4 py-2 bg-primary-600 text-white text-center rounded-lg font-medium block">
                           {track.enrollmentCount > 0 ? 'Continue Learning' : 'Start Track'}
                         </span>
                       ) : (
                         <span className="w-full px-4 py-2 border border-gray-300 text-gray-700 text-center rounded-lg font-medium block">
-                          Private Track
+                          {track.visibility === 'RESTRICTED' ? 'Restricted Track' : 'Private Track'}
                         </span>
                       )}
                     </div>
