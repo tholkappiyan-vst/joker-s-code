@@ -1,17 +1,35 @@
 import { useState, useEffect } from 'react';
 import { Link, useLocation, NavLink } from 'react-router-dom';
 import { useAuth } from '../../store/authStore';
-import { Menu, X, ChevronDown, Code, Trophy, BookOpen, LogOut, User, LayoutDashboard, Settings } from 'lucide-react';
+import { Menu, X, ChevronDown, Code, Trophy, BookOpen, LogOut, User, LayoutDashboard, Settings, Shield } from 'lucide-react';
 import { clsx } from 'clsx';
 
-const navItems = [
-  { label: 'Learn', href: '/tracks', icon: BookOpen, hasDropdown: true, dropdownItems: [
-    { label: 'Learning Tracks', href: '/tracks' },
-    { label: 'Problem Catalog', href: '/problems' },
-  ]},
-  { label: 'Contests', href: '/contests', icon: Trophy },
-  { label: 'Problems', href: '/problems', icon: Code },
-];
+interface NavItemDef {
+  label: string;
+  href: string;
+  icon: React.ComponentType<{ className?: string }>;
+  hasDropdown?: boolean;
+  dropdownItems?: { label: string; href: string }[];
+}
+
+function getNavItems(roles: string[]): NavItemDef[] {
+  const isAdmin = roles.some(r => ['ADMIN', 'SUPERADMIN'].includes(r));
+
+  const items: NavItemDef[] = [
+    { label: 'Learn', href: '/tracks', icon: BookOpen, hasDropdown: true, dropdownItems: [
+      { label: 'Learning Tracks', href: '/tracks' },
+      { label: 'Problem Catalog', href: '/problems' },
+    ]},
+    { label: 'Contests', href: '/contests', icon: Trophy },
+    { label: 'Problems', href: '/problems', icon: Code },
+  ];
+
+  if (isAdmin) {
+    items.push({ label: 'Admin', href: '/admin', icon: Shield });
+  }
+
+  return items;
+}
 
 export function Header() {
   const { isAuthenticated, user, logout } = useAuth();
@@ -52,18 +70,20 @@ export function Header() {
             </span>
           </Link>
 
-          {/* Desktop Navigation */}
-          <div className="hidden lg:flex lg:items-center lg:gap-1">
-            {navItems.map((item) => (
-              <NavItem
-                key={item.label}
-                item={item}
-                isActive={location.pathname.startsWith(item.href)}
-                activeDropdown={activeDropdown}
-                setActiveDropdown={setActiveDropdown}
-              />
-            ))}
-          </div>
+          {/* Desktop Navigation — only show when logged in */}
+          {isAuthenticated && (
+            <div className="hidden lg:flex lg:items-center lg:gap-1">
+              {getNavItems(user?.roles || []).map((item) => (
+                <NavItem
+                  key={item.label}
+                  item={item}
+                  isActive={location.pathname.startsWith(item.href)}
+                  activeDropdown={activeDropdown}
+                  setActiveDropdown={setActiveDropdown}
+                />
+              ))}
+            </div>
+          )}
 
           {/* Desktop Actions */}
           <div className="hidden lg:flex lg:items-center lg:gap-3">
@@ -108,7 +128,7 @@ export function Header() {
         {isMobileMenuOpen && (
           <div className="lg:hidden py-4 border-t border-surface-200 animate-slide-down">
             <div className="flex flex-col gap-4">
-              {navItems.map((item) => (
+              {isAuthenticated && getNavItems(user?.roles || []).map((item) => (
                 <MobileNavItem
                   key={item.label}
                   item={item}
@@ -163,7 +183,7 @@ function NavItem({
   activeDropdown,
   setActiveDropdown,
 }: {
-  item: typeof navItems[0];
+  item: NavItemDef;
   isActive: boolean;
   activeDropdown: string | null;
   setActiveDropdown: (label: string | null) => void;
@@ -235,7 +255,7 @@ function MobileNavItem({
   activeDropdown,
   setActiveDropdown,
 }: {
-  item: typeof navItems[0];
+  item: NavItemDef;
   isActive: boolean;
   activeDropdown: string | null;
   setActiveDropdown: (label: string | null) => void;
@@ -302,12 +322,13 @@ function UserMenu({
   onLogout,
   mobile = false,
 }: {
-  user: { email: string; firstName?: string; lastName?: string; userId: number } | null;
+  user: { email: string; firstName?: string; lastName?: string; userId: number; roles?: string[] } | null;
   onLogout: () => void;
   mobile?: boolean;
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const displayName = user ? `${user.firstName || ''} ${user.lastName || ''}`.trim() || user.email : 'User';
+  const isAdmin = user?.roles?.some((r: string) => ['ADMIN', 'SUPERADMIN'].includes(r));
 
   if (mobile) {
     return (
@@ -324,6 +345,16 @@ function UserMenu({
           <User className="w-5 h-5" />
           Profile
         </NavLink>
+        {isAdmin && (
+          <NavLink
+            to="/admin"
+            className="btn btn-ghost justify-start mx-3"
+            onClick={() => setIsOpen(false)}
+          >
+            <Shield className="w-5 h-5" />
+            Admin Dashboard
+          </NavLink>
+        )}
         <button
           onClick={onLogout}
           className="btn btn-ghost justify-start mx-3 text-danger-500 hover:bg-danger-50"
@@ -384,6 +415,16 @@ function UserMenu({
               <Settings className="w-5 h-5" />
               Settings
             </NavLink>
+            {isAdmin && (
+              <NavLink
+                to="/admin"
+                className="flex items-center gap-3 px-4 py-2.5 text-body-sm text-surface-600 hover:text-brand-600 hover:bg-brand-50 transition-colors"
+                onClick={() => setIsOpen(false)}
+              >
+                <Shield className="w-5 h-5" />
+                Admin Dashboard
+              </NavLink>
+            )}
             <hr className="my-2 border-surface-200" />
             <button
               onClick={onLogout}

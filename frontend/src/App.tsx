@@ -26,8 +26,8 @@ function AppRoutes() {
 
   return (
     <Routes>
-      {/* Public routes */}
-      <Route path="/" element={<HomePage />} />
+      {/* Public landing — authenticated users go straight to dashboard */}
+      <Route path="/" element={isAuthenticated ? <Navigate to="/dashboard" replace /> : <HomePage />} />
 
       {/* Protected routes - require login */}
       <Route path="/problems" element={<ProtectedRoute><Problems /></ProtectedRoute>} />
