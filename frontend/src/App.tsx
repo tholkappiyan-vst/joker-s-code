@@ -16,6 +16,8 @@ import TrackDetail from './pages/TrackDetail';
 import Dashboard from './pages/Dashboard';
 import Profile from './pages/Profile';
 import AdminDashboard from './pages/AdminDashboard';
+import AuthorDashboard from './pages/author/AuthorDashboard';
+import SuperadminDashboard from './pages/SuperadminDashboard';
 import CodeEditor from './pages/CodeEditor';
 import Submissions from './pages/Submissions';
 import Notifications from './pages/Notifications';
@@ -109,12 +111,32 @@ function AppRoutes() {
         }
       />
 
+      {/* Author routes */}
+      <Route
+        path="/author/*"
+        element={
+          <ProtectedRoute requiredRoles={['AUTHOR', 'ADMIN', 'SUPERADMIN']}>
+            <AuthorDashboard />
+          </ProtectedRoute>
+        }
+      />
+
       {/* Admin routes */}
       <Route
         path="/admin/*"
         element={
           <ProtectedRoute requiredRoles={['ADMIN', 'SUPERADMIN']}>
             <AdminDashboard />
+          </ProtectedRoute>
+        }
+      />
+
+      {/* Superadmin routes */}
+      <Route
+        path="/superadmin/*"
+        element={
+          <ProtectedRoute requiredRoles={['SUPERADMIN']}>
+            <SuperadminDashboard />
           </ProtectedRoute>
         }
       />

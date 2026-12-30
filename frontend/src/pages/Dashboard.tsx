@@ -4,10 +4,14 @@ import { useQuery } from '@tanstack/react-query';
 import { useAuthStore, getDisplayName } from '../store/authStore';
 import { apiHelpers } from '../services/api';
 import { formatDistanceToNow } from 'date-fns';
+import { Code, Trophy, BookOpen, PenLine, Shield, KeyRound } from 'lucide-react';
 
 const Dashboard: React.FC = () => {
   const { user, isAuthenticated } = useAuthStore();
   const navigate = useNavigate();
+  const isAuthor = user?.roles?.some((r: string) => ['AUTHOR'].includes(r));
+  const isAdmin = user?.roles?.some((r: string) => ['ADMIN', 'SUPERADMIN'].includes(r));
+  const isSuperadmin = user?.roles?.some((r: string) => ['SUPERADMIN'].includes(r));
 
   const { data: stats } = useQuery({
     queryKey: ['dashboard-stats', user?.userId],
@@ -85,6 +89,27 @@ const Dashboard: React.FC = () => {
       </header>
 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        {/* Quick Actions — role-aware */}
+        <div className="mb-8">
+          <h2 className="text-lg font-semibold text-gray-900 mb-4">Quick Actions</h2>
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-3">
+            <QuickAction to="/problems" icon={Code} label="Problems" color="bg-indigo-500" />
+            <QuickAction to="/contests" icon={Trophy} label="Contests" color="bg-blue-500" />
+            <QuickAction to="/tracks" icon={BookOpen} label="Tracks" color="bg-green-500" />
+            {(isAuthor || isAdmin || isSuperadmin) && (
+              <>
+                <QuickAction to="/author" icon={PenLine} label="Author Panel" color="bg-amber-500" />
+              </>
+            )}
+            {isAdmin && (
+              <QuickAction to="/admin" icon={Shield} label="Admin Panel" color="bg-purple-500" />
+            )}
+            {isSuperadmin && (
+              <QuickAction to="/superadmin" icon={KeyRound} label="Super Admin" color="bg-red-500" />
+            )}
+          </div>
+        </div>
+
         {/* Stats Grid */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4 mb-8">
           {statCards.map((stat) => (
@@ -269,5 +294,22 @@ const Dashboard: React.FC = () => {
     </div>
   );
 };
+
+const QuickAction: React.FC<{
+  to: string;
+  icon: React.ComponentType<{ className?: string }>;
+  label: string;
+  color: string;
+}> = ({ to, icon: Icon, label, color }) => (
+  <Link
+    to={to}
+    className="flex items-center gap-3 p-4 bg-white rounded-xl border border-gray-200 hover:shadow-md hover:border-primary-300 transition-all"
+  >
+    <div className={`w-10 h-10 rounded-lg ${color} flex items-center justify-center`}>
+      <Icon className="w-5 h-5 text-white" />
+    </div>
+    <span className="font-medium text-gray-900 text-sm">{label}</span>
+  </Link>
+);
 
 export default Dashboard;

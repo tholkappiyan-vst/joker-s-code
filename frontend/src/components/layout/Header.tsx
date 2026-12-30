@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Link, useLocation, NavLink } from 'react-router-dom';
 import { useAuth } from '../../store/authStore';
-import { Menu, X, ChevronDown, Code, Trophy, BookOpen, LogOut, User, LayoutDashboard, Settings, Shield } from 'lucide-react';
+import { Menu, X, ChevronDown, Code, Trophy, BookOpen, LogOut, User, LayoutDashboard, Settings, Shield, PenTool, Crown } from 'lucide-react';
 import { clsx } from 'clsx';
 
 interface NavItemDef {
@@ -13,7 +13,9 @@ interface NavItemDef {
 }
 
 function getNavItems(roles: string[]): NavItemDef[] {
+  const isAuthor = roles.some(r => ['AUTHOR', 'ADMIN', 'SUPERADMIN'].includes(r));
   const isAdmin = roles.some(r => ['ADMIN', 'SUPERADMIN'].includes(r));
+  const isSuperadmin = roles.includes('SUPERADMIN');
 
   const items: NavItemDef[] = [
     { label: 'Learn', href: '/tracks', icon: BookOpen, hasDropdown: true, dropdownItems: [
@@ -24,8 +26,16 @@ function getNavItems(roles: string[]): NavItemDef[] {
     { label: 'Problems', href: '/problems', icon: Code },
   ];
 
+  if (isAuthor) {
+    items.push({ label: 'Author', href: '/author', icon: PenTool });
+  }
+
   if (isAdmin) {
     items.push({ label: 'Admin', href: '/admin', icon: Shield });
+  }
+
+  if (isSuperadmin) {
+    items.push({ label: 'Super Admin', href: '/superadmin', icon: Crown });
   }
 
   return items;
