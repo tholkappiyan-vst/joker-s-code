@@ -5,73 +5,103 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiHelpers } from '../services/api';
 import { toast } from 'react-hot-toast';
 
-const LANGUAGE_MAP: Record<string, string> = {
-  'python3': 'python',
-  'java': 'java',
-  'cpp': 'cpp',
-  'c': 'c',
-  'javascript': 'javascript',
-  'typescript': 'typescript',
-  'go': 'go',
-  'rust': 'rust',
+const getMonacoLanguage = (langName: string): string => {
+  const lower = langName.toLowerCase();
+  if (lower.includes('python')) return 'python';
+  if (lower.includes('java') && !lower.includes('javascript')) return 'java';
+  if (lower.includes('c++') || lower.includes('cpp')) return 'cpp';
+  if (lower.includes('typescript')) return 'typescript';
+  if (lower.includes('javascript')) return 'javascript';
+  if (lower.includes('go') || lower.includes('golang')) return 'go';
+  if (lower.includes('rust')) return 'rust';
+  if (lower === 'c') return 'c';
+  return 'plaintext';
 };
 
-const DEFAULT_CODE: Record<string, string> = {
-  'python3': `def solve():\n    # Write your solution here\n    pass\n\nif __name__ == "__main__":\n    solve()`,
-  'java': `import java.util.*;\n\npublic class Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your solution here\n        sc.close();\n    }\n}`,
-  'cpp': `#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    // Write your solution here\n    return 0;\n}`,
-  'c': `#include <stdio.h>\n\nint main() {\n    // Write your solution here\n    return 0;\n}`,
-  'javascript': `function solve() {\n    // Write your solution here\n}\n\nsolve();`,
-  'typescript': `function solve(): void {\n    // Write your solution here\n}\n\nsolve();`,
-  'go': `package main\n\nimport "fmt"\n\nfunc main() {\n    // Write your solution here\n}`,
-  'rust': `use std::io;\n\nfn main() {\n    // Write your solution here\n}`,
+const getDefaultCode = (langName: string): string => {
+  const monaco = getMonacoLanguage(langName);
+  const defaults: Record<string, string> = {
+    'python': `def solve():\n    # Write your solution here\n    pass\n\nif __name__ == "__main__":\n    solve()`,
+    'java': `import java.util.*;\n\npublic class Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your solution here\n        sc.close();\n    }\n}`,
+    'cpp': `#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    // Write your solution here\n    return 0;\n}`,
+    'c': `#include <stdio.h>\n\nint main() {\n    // Write your solution here\n    return 0;\n}`,
+    'javascript': `function solve() {\n    // Write your solution here\n}\n\nsolve();`,
+    'typescript': `function solve(): void {\n    // Write your solution here\n}\n\nsolve();`,
+    'go': `package main\n\nimport "fmt"\n\nfunc main() {\n    // Write your solution here\n}`,
+    'rust': `use std::io;\n\nfn main() {\n    // Write your solution here\n}`,
+  };
+  return defaults[monaco] || '// Write your solution here\n';
 };
 
-interface TestcaseResult {
-  testcaseId: number;
-  status: string;
-  timeMs: number;
-  memoryKb: number;
-  output: string;
-  expectedOutput: string;
-  error?: string;
+interface Language {
+  languageId: number;
+  languageName: string;
+  judge0LanguageId: number;
+  version: string;
+  isActive: boolean;
 }
 
-interface SubmissionResult {
-  submissionId: string;
+interface RunResult {
+  runId: number;
   status: string;
+  stdout: string;
+  stderr: string;
+  executionTimeMs: number;
+  memoryUsedKb: number;
+  passedAllSamples: boolean;
+  sourceHash: string;
+}
+
+interface SubmitResult {
+  submissionId: number;
+  status: string;
+  verdict: string;
   score: number;
-  timeMs: number;
-  memoryKb: number;
-  testcaseResults: TestcaseResult[];
+  executionTimeMs: number;
+  memoryUsedKb: number;
+  submittedAt: string;
+  completedAt: string;
 }
 
 const CodeEditor: React.FC = () => {
-  const { problemId } = useParams<{ problemId: string }>();
+  const { problemId: slug } = useParams<{ problemId: string }>();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
-  const [language, setLanguage] = useState('python3');
-  const [code, setCode] = useState(DEFAULT_CODE.python3);
+  const [languageName, setLanguageName] = useState('Python');
+  const [languageId, setLanguageId] = useState<number>(0);
+  const [code, setCode] = useState(getDefaultCode('Python'));
   const [isRunning, setIsRunning] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [runResult, setRunResult] = useState<SubmissionResult | null>(null);
-  const [submissionResult, setSubmissionResult] = useState<SubmissionResult | null>(null);
+  const [runResult, setRunResult] = useState<RunResult | null>(null);
+  const [submitResult, setSubmitResult] = useState<SubmitResult | null>(null);
   const [customInput, setCustomInput] = useState('');
-  const [activeTab, setActiveTab] = useState<'code' | 'run' | 'submit'>('code');
+  const [activePanel, setActivePanel] = useState<'none' | 'run' | 'submit'>('none');
 
   const { data: problem } = useQuery({
-    queryKey: ['problem', problemId],
-    queryFn: () => apiHelpers.problems.get(problemId!),
-    enabled: !!problemId,
+    queryKey: ['problem', slug],
+    queryFn: () => apiHelpers.problems.get(slug!),
+    enabled: !!slug,
   });
 
+  const { data: languages } = useQuery({
+    queryKey: ['languages'],
+    queryFn: () => apiHelpers.languages.list(),
+  });
+
+  const availableLanguages: Language[] = React.useMemo(() => {
+    if (problem?.data?.supportedLanguages?.length > 0) {
+      return problem.data.supportedLanguages;
+    }
+    return languages?.data || [];
+  }, [languages, problem]);
+
   const runMutation = useMutation({
-    mutationFn: ({ sourceCode, languageId, customInput }: { sourceCode: string; languageId: number; customInput?: string }) =>
-      apiHelpers.problems.run(problemId!, { sourceCode, languageId, customInput }),
+    mutationFn: ({ sourceCode, langId, customInput }: { sourceCode: string; langId: number; customInput?: string }) =>
+      apiHelpers.problems.run(slug!, { sourceCode, languageId: langId, customInput }),
     onSuccess: (data) => {
       setRunResult(data.data);
-      setActiveTab('run');
+      setActivePanel('run');
     },
     onError: (error: any) => {
       toast.error(error.response?.data?.message || 'Run failed');
@@ -79,11 +109,11 @@ const CodeEditor: React.FC = () => {
   });
 
   const submitMutation = useMutation({
-    mutationFn: ({ sourceCode, languageId }: { sourceCode: string; languageId: number }) =>
-      apiHelpers.problems.submit(problemId!, { sourceCode, languageId, verifiedRunId: 0 }),
+    mutationFn: ({ sourceCode, langId, verifiedRunId }: { sourceCode: string; langId: number; verifiedRunId: number }) =>
+      apiHelpers.problems.submit(slug!, { sourceCode, languageId: langId, verifiedRunId }),
     onSuccess: (data) => {
-      setSubmissionResult(data.data);
-      setActiveTab('submit');
+      setSubmitResult(data.data);
+      setActivePanel('submit');
       queryClient.invalidateQueries({ queryKey: ['submissions'] });
     },
     onError: (error: any) => {
@@ -92,21 +122,19 @@ const CodeEditor: React.FC = () => {
   });
 
   useEffect(() => {
-    if (problem) {
-      const supportedLang = problem.data.supportedLanguages?.find((l: any) =>
-        DEFAULT_CODE[l.slug] !== undefined
-      );
-      if (supportedLang) {
-        setLanguage(supportedLang.slug);
-        setCode(DEFAULT_CODE[supportedLang.slug]);
+    if (availableLanguages.length > 0) {
+      const defaultLang = availableLanguages.find((l: Language) => getDefaultCode(l.languageName) !== '// Write your solution here\n');
+      if (defaultLang) {
+        setLanguageName(defaultLang.languageName);
+        setLanguageId(defaultLang.languageId);
+        setCode(getDefaultCode(defaultLang.languageName));
+      } else {
+        setLanguageName(availableLanguages[0].languageName);
+        setLanguageId(availableLanguages[0].languageId);
+        setCode(getDefaultCode(availableLanguages[0].languageName));
       }
     }
-  }, [problem]);
-
-  const getLanguageId = (lang: string): number => {
-    const map: Record<string, number> = { 'python3': 1, 'java': 2, 'cpp': 3, 'c': 4, 'javascript': 5, 'typescript': 6, 'go': 7, 'rust': 8 };
-    return map[lang] || 1;
-  };
+  }, [availableLanguages]);
 
   const handleRun = useCallback(() => {
     if (!code.trim()) {
@@ -114,10 +142,10 @@ const CodeEditor: React.FC = () => {
       return;
     }
     setIsRunning(true);
-    runMutation.mutate({ sourceCode: code, languageId: getLanguageId(language), customInput }, {
+    runMutation.mutate({ sourceCode: code, langId: languageId, customInput }, {
       onSettled: () => setIsRunning(false),
     });
-  }, [code, language, customInput, runMutation]);
+  }, [code, languageId, customInput, runMutation]);
 
   const handleSubmit = useCallback(() => {
     if (!code.trim()) {
@@ -125,10 +153,11 @@ const CodeEditor: React.FC = () => {
       return;
     }
     setIsSubmitting(true);
-    submitMutation.mutate({ sourceCode: code, languageId: getLanguageId(language) }, {
+    const verifiedRunId = runResult?.runId || 0;
+    submitMutation.mutate({ sourceCode: code, langId: languageId, verifiedRunId }, {
       onSettled: () => setIsSubmitting(false),
     });
-  }, [code, language, submitMutation]);
+  }, [code, languageId, runResult, submitMutation]);
 
   const getStatusColor = (status: string) => {
     switch (status) {
@@ -144,75 +173,70 @@ const CodeEditor: React.FC = () => {
     }
   };
 
-  const renderResultPanel = () => {
-    const result = activeTab === 'run' ? runResult : submissionResult;
-    if (!result) return null;
-
+  const renderRunPanel = () => {
+    if (!runResult) return null;
     return (
       <div className="bg-gray-50 border-t border-gray-200 p-4">
         <div className="flex items-center justify-between mb-4">
-          <h3 className="text-lg font-semibold text-gray-900">
-            {activeTab === 'run' ? 'Run Result' : 'Submission Result'}
-          </h3>
-          <span className={`px-3 py-1 rounded-full text-sm font-medium ${getStatusColor(result.status)}`}>
-            {result.status}
+          <h3 className="text-lg font-semibold text-gray-900">Run Result</h3>
+          <span className={`px-3 py-1 rounded-full text-sm font-medium ${getStatusColor(runResult.status)}`}>
+            {runResult.passedAllSamples ? 'All Samples Passed' : runResult.status}
           </span>
         </div>
 
-        {result.status === 'COMPILATION_ERROR' && result.testcaseResults?.[0]?.error && (
-          <div className="bg-red-50 border border-red-200 rounded-lg p-4 mb-4">
-            <pre className="text-red-800 text-sm overflow-x-auto">{result.testcaseResults[0].error}</pre>
+        <div className="grid grid-cols-2 gap-4 mb-4">
+          <div className="bg-white p-3 rounded-lg border">
+            <p className="text-xs text-gray-500">Time</p>
+            <p className="text-2xl font-bold text-gray-900">{runResult.executionTimeMs?.toFixed(1) || 0} ms</p>
+          </div>
+          <div className="bg-white p-3 rounded-lg border">
+            <p className="text-xs text-gray-500">Memory</p>
+            <p className="text-2xl font-bold text-gray-900">{((runResult.memoryUsedKb || 0) / 1024).toFixed(1)} MB</p>
+          </div>
+        </div>
+
+        {runResult.stdout && (
+          <div className="mb-4">
+            <p className="text-xs text-gray-500 mb-1">Output</p>
+            <pre className="bg-gray-900 text-green-300 p-3 rounded text-sm overflow-x-auto max-h-32 font-mono">{runResult.stdout}</pre>
           </div>
         )}
+
+        {runResult.stderr && (
+          <div>
+            <p className="text-xs text-gray-500 mb-1">Error</p>
+            <pre className="bg-red-50 border border-red-200 p-3 rounded text-sm overflow-x-auto max-h-32 text-red-800 font-mono">{runResult.stderr}</pre>
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  const renderSubmitPanel = () => {
+    if (!submitResult) return null;
+    return (
+      <div className="bg-gray-50 border-t border-gray-200 p-4">
+        <div className="flex items-center justify-between mb-4">
+          <h3 className="text-lg font-semibold text-gray-900">Submission Result</h3>
+          <span className={`px-3 py-1 rounded-full text-sm font-medium ${getStatusColor(submitResult.verdict || submitResult.status)}`}>
+            {submitResult.verdict || submitResult.status}
+          </span>
+        </div>
 
         <div className="grid grid-cols-3 gap-4 mb-4">
           <div className="bg-white p-3 rounded-lg border">
             <p className="text-xs text-gray-500">Score</p>
-            <p className="text-2xl font-bold text-gray-900">{result.score}%</p>
+            <p className="text-2xl font-bold text-gray-900">{submitResult.score}</p>
           </div>
           <div className="bg-white p-3 rounded-lg border">
             <p className="text-xs text-gray-500">Time</p>
-            <p className="text-2xl font-bold text-gray-900">{result.timeMs} ms</p>
+            <p className="text-2xl font-bold text-gray-900">{submitResult.executionTimeMs?.toFixed(1) || 0} ms</p>
           </div>
           <div className="bg-white p-3 rounded-lg border">
             <p className="text-xs text-gray-500">Memory</p>
-            <p className="text-2xl font-bold text-gray-900">{(result.memoryKb / 1024).toFixed(1)} MB</p>
+            <p className="text-2xl font-bold text-gray-900">{((submitResult.memoryUsedKb || 0) / 1024).toFixed(1)} MB</p>
           </div>
         </div>
-
-        {result.testcaseResults && result.testcaseResults.length > 0 && (
-          <div className="space-y-2 max-h-64 overflow-y-auto">
-            <h4 className="text-sm font-medium text-gray-700">Test Cases</h4>
-            {result.testcaseResults.map((tc, idx) => (
-              <div key={idx} className="bg-white border rounded-lg p-3">
-                <div className="flex items-center justify-between mb-2">
-                  <span className="text-sm font-medium">Test Case {tc.testcaseId}</span>
-                  <span className={`px-2 py-0.5 rounded text-xs font-medium ${getStatusColor(tc.status)}`}>
-                    {tc.status}
-                  </span>
-                </div>
-                <div className="grid grid-cols-2 gap-2 text-xs">
-                  <div>
-                    <p className="text-gray-500">Time</p>
-                    <p className="font-mono">{tc.timeMs} ms</p>
-                  </div>
-                  <div>
-                    <p className="text-gray-500">Memory</p>
-                    <p className="font-mono">{(tc.memoryKb / 1024).toFixed(1)} MB</p>
-                  </div>
-                </div>
-                {tc.status !== 'ACCEPTED' && (
-                  <div className="mt-2 space-y-1">
-                    <p className="text-gray-500 text-xs">Expected:</p>
-                    <pre className="bg-gray-100 p-2 rounded text-xs overflow-x-auto max-h-16">{tc.expectedOutput}</pre>
-                    <p className="text-gray-500 text-xs">Got:</p>
-                    <pre className="bg-gray-100 p-2 rounded text-xs overflow-x-auto max-h-16">{tc.output}</pre>
-                  </div>
-                )}
-              </div>
-            ))}
-          </div>
-        )}
       </div>
     );
   };
@@ -224,8 +248,6 @@ const CodeEditor: React.FC = () => {
       </div>
     );
   }
-
-  const supportedLanguages = problem.data.supportedLanguages || [];
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -250,16 +272,21 @@ const CodeEditor: React.FC = () => {
 
             <div className="flex items-center gap-3">
               <select
-                value={language}
+                value={languageId}
                 onChange={(e) => {
-                  setLanguage(e.target.value);
-                  setCode(DEFAULT_CODE[e.target.value] || '');
+                  const id = Number(e.target.value);
+                  const lang = availableLanguages.find((l: Language) => l.languageId === id);
+                  if (lang) {
+                    setLanguageName(lang.languageName);
+                    setLanguageId(lang.languageId);
+                    setCode(getDefaultCode(lang.languageName));
+                  }
                 }}
                 className="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
               >
-                {supportedLanguages.map((lang: any) => (
-                  <option key={lang.slug} value={lang.slug}>
-                    {lang.name} ({lang.slug})
+                {availableLanguages.map((lang: Language) => (
+                  <option key={lang.languageId} value={lang.languageId}>
+                    {lang.languageName} {lang.version ? `(${lang.version})` : ''}
                   </option>
                 ))}
               </select>
@@ -297,7 +324,7 @@ const CodeEditor: React.FC = () => {
           <div className="lg:col-span-2 flex flex-col h-[calc(100vh-140px)] min-h-[500px]">
             <Editor
               height="100%"
-              language={LANGUAGE_MAP[language] || 'python'}
+              language={getMonacoLanguage(languageName)}
               theme="vs-dark"
               value={code}
               onChange={(value) => setCode(value || '')}
@@ -314,7 +341,8 @@ const CodeEditor: React.FC = () => {
               }}
             />
 
-            {renderResultPanel()}
+            {activePanel === 'run' && renderRunPanel()}
+            {activePanel === 'submit' && renderSubmitPanel()}
           </div>
 
           {/* Sidebar */}
@@ -335,15 +363,9 @@ const CodeEditor: React.FC = () => {
                 </div>
               )}
 
-              <div className="mt-4 pt-4 border-t border-gray-200">
-                <h4 className="font-medium text-gray-900 mb-2">Tags</h4>
-                <div className="flex flex-wrap gap-2">
-                  {problem.data.tags?.map((tag: any) => (
-                    <span key={tag.tagId} className="px-2 py-1 bg-primary-50 text-primary-700 rounded-full text-xs">
-                      {tag.name}
-                    </span>
-                  ))}
-                </div>
+              <div className="mt-4 pt-4 border-t border-gray-200 text-sm text-gray-500">
+                <p>Time Limit: {problem.data.timeLimitMs} ms</p>
+                <p>Memory Limit: {problem.data.memoryLimitMb} MB</p>
               </div>
             </div>
 
@@ -358,36 +380,6 @@ const CodeEditor: React.FC = () => {
               />
               <p className="text-xs text-gray-500 mt-2">This input will be used when you click "Run Code"</p>
             </div>
-
-            {/* Sample I/O */}
-            {problem.data.samples && problem.data.samples.length > 0 && (
-              <div className="bg-white rounded-xl border border-gray-200 p-6">
-                <h3 className="text-lg font-semibold text-gray-900 mb-4">Sample I/O</h3>
-                <div className="space-y-4">
-                  {problem.data.samples.map((sample: any, idx: number) => (
-                    <div key={idx} className="border border-gray-200 rounded-lg overflow-hidden">
-                      <div className="bg-gray-50 px-3 py-2 border-b border-gray-200 flex items-center justify-between">
-                        <span className="font-medium text-sm">Sample {idx + 1}</span>
-                      </div>
-                      <div className="grid grid-cols-2 gap-0">
-                        <div className="p-3">
-                          <p className="text-xs text-gray-500 mb-1">Input</p>
-                          <pre className="bg-gray-900 text-green-300 p-3 rounded text-sm overflow-x-auto max-h-32 font-mono">
-                            {sample.input}
-                          </pre>
-                        </div>
-                        <div className="p-3 border-l border-gray-200">
-                          <p className="text-xs text-gray-500 mb-1">Output</p>
-                          <pre className="bg-gray-900 text-yellow-300 p-3 rounded text-sm overflow-x-auto max-h-32 font-mono">
-                            {sample.output}
-                          </pre>
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
           </div>
         </div>
       </div>

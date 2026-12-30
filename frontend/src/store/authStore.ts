@@ -6,11 +6,17 @@ import React, { ReactNode, useEffect } from 'react';
 export interface User {
   userId: number;
   email: string;
-  username?: string;
   firstName?: string;
   lastName?: string;
   roles: string[];
   accountStatus: string;
+}
+
+export function getDisplayName(user: User | null): string {
+  if (!user) return '';
+  if (user.firstName && user.lastName) return `${user.firstName} ${user.lastName}`;
+  if (user.firstName) return user.firstName;
+  return user.email;
 }
 
 interface AuthState {
@@ -46,15 +52,14 @@ export const useAuthStore = create<AuthState>()(
 
       login: async (email: string, password: string) => {
         const response = await api.post('/auth/login', { email, password });
-        const { accessToken, refreshToken } = response.data.data;
+        const { accessToken, refreshToken } = response.data;
 
-        // Decode token to get user info or fetch from /me
         const userResponse = await api.get('/me', {
           headers: { Authorization: `Bearer ${accessToken}` }
         });
 
         set({
-          user: userResponse.data.data,
+          user: userResponse.data,
           accessToken,
           refreshToken,
           isAuthenticated: true,
@@ -93,7 +98,7 @@ export const useAuthStore = create<AuthState>()(
           headers: { Authorization: `Bearer ${refreshToken}` }
         });
 
-        const { accessToken: newAccessToken, refreshToken: newRefreshToken } = response.data.data;
+        const { accessToken: newAccessToken, refreshToken: newRefreshToken } = response.data;
         set({ accessToken: newAccessToken, refreshToken: newRefreshToken });
       },
 
@@ -115,7 +120,7 @@ export const useAuthStore = create<AuthState>()(
 
           // Then fetch user
           const userResponse = await api.get('/me');
-          set({ user: userResponse.data.data, isAuthenticated: true });
+          set({ user: userResponse.data, isAuthenticated: true });
         } catch {
           // If refresh fails, clear auth
           set({

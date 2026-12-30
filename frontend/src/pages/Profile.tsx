@@ -2,37 +2,37 @@ import React, { useState } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { apiHelpers } from '../services/api';
-import { useAuthStore } from '../store/authStore';
+import { useAuthStore, getDisplayName } from '../store/authStore';
 import { formatDistanceToNow } from 'date-fns';
 
 interface ProfileStats {
-  problemsSolved: number;
+  solvedProblems: number;
   totalSubmissions: number;
   acceptanceRate: number;
-  contestsParticipated: number;
+  contestsRegistered: number;
+  contestsCompleted: number;
+  tracksEnrolled: number;
   tracksCompleted: number;
   currentStreak: number;
   maxStreak: number;
-  rating: number;
-  rank: number;
 }
 
 const Profile: React.FC = () => {
   const { username } = useParams<{ username: string }>();
   const navigate = useNavigate();
   const { user, isAuthenticated } = useAuthStore();
-  const isOwnProfile = isAuthenticated && user?.username === username;
+  const isOwnProfile = isAuthenticated && getDisplayName(user) === username;
 
   const { data: profile } = useQuery({
     queryKey: ['profile', username],
-    queryFn: () => apiHelpers.profile.get(), // Note: backend might need /users/{username} endpoint
+    queryFn: () => apiHelpers.profile.get(),
     enabled: !!username,
   });
 
   const { data: stats } = useQuery({
-    queryKey: ['profile-stats', username],
-    queryFn: () => apiHelpers.profile.stats.overall(0), // Need userId - might need to fetch user first
-    enabled: !!username,
+    queryKey: ['profile-stats', user?.userId],
+    queryFn: () => apiHelpers.profile.stats.overall(user!.userId),
+    enabled: isAuthenticated && !!user?.userId,
   });
 
   const { data: submissions } = useQuery({
@@ -63,21 +63,8 @@ const Profile: React.FC = () => {
     );
   }
 
-  if (profile.data?.status === 'NOT_FOUND') {
-    return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <div className="text-center p-8">
-          <h1 className="text-3xl font-bold text-gray-900 mb-4">User Not Found</h1>
-          <p className="text-gray-600 mb-4">The profile you're looking for doesn't exist.</p>
-          <button onClick={() => navigate(-1)} className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700">
-            Go Back
-          </button>
-        </div>
-      </div>
-    );
-  }
-
   const u = profile.data;
+  const displayName = u.firstName && u.lastName ? `${u.firstName} ${u.lastName}` : u.firstName || u.email;
   const s = stats?.data as ProfileStats | undefined;
 
   return (
@@ -89,10 +76,10 @@ const Profile: React.FC = () => {
             <div className="flex items-center gap-6">
               <div className="relative">
                 <div className="w-32 h-32 rounded-full bg-white/10 flex items-center justify-center border-4 border-white/20">
-                  {u.avatarUrl ? (
-                    <img src={u.avatarUrl} alt={u.username} className="w-28 h-28 rounded-full" />
+                  {u.profileUrl ? (
+                    <img src={u.profileUrl} alt={displayName} className="w-28 h-28 rounded-full" />
                   ) : (
-                    <span className="text-4xl font-bold text-white/80">{u.username?.charAt(0).toUpperCase()}</span>
+                    <span className="text-4xl font-bold text-white/80">{displayName.charAt(0).toUpperCase()}</span>
                   )}
                 </div>
                 {isOwnProfile && (
@@ -105,32 +92,26 @@ const Profile: React.FC = () => {
               </div>
               <div>
                 <div className="flex items-center gap-3">
-                  <h1 className="text-3xl font-bold">{u.username}</h1>
-                  {u.isVerified && (
-                    <svg className="w-5 h-5 text-yellow-400" fill="currentColor" viewBox="0 0 20 20">
-                      <path fillRule="evenodd" d="M6.267 3.455a3.066 3.066 0 001.745-.723 3.066 3.066 0 013.976 0 3.066 3.066 0 001.745.723 3.066 3.066 0 012.812 2.812c.051.643.304 1.254.723 1.745a3.066 3.066 0 010 3.976 3.066 3.066 0 00-.723 1.745 3.066 3.066 0 01-2.812 2.812 3.066 3.066 0 00-1.745.723 3.066 3.066 0 01-3.976 0 3.066 3.066 0 00-1.745-.723 3.066 3.066 0 01-2.812-2.812 3.066 3.066 0 00-.723-1.745 3.066 3.066 0 010-3.976 3.066 3.066 0 00.723-1.745 3.066 3.066 0 012.812-2.812zm7.44 5.252a1 1 0 00-1.414-1.414L9 12.586 7.707 11.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
-                    </svg>
-                  )}
+                  <h1 className="text-3xl font-bold">{displayName}</h1>
                 </div>
-                <p className="text-primary-200 mt-1">{u.role === 'AUTHOR' ? 'Problem Author' : 'Competitive Programmer'}</p>
-                <p className="text-primary-300 text-sm mt-2">Member since {new Date(u.createdAt).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}</p>
+                <p className="text-primary-200 mt-1">
+                  {u.roles?.has?.('AUTHOR') || (Array.isArray(u.roles) && u.roles.includes('AUTHOR')) ? 'Problem Author' : 'Competitive Programmer'}
+                </p>
+                <p className="text-primary-300 text-sm mt-2">
+                  Member since {u.createdAt ? new Date(u.createdAt).toLocaleDateString('en-US', { month: 'long', year: 'numeric' }) : 'N/A'}
+                </p>
                 {u.bio && <p className="text-primary-100 mt-3 max-w-md">{u.bio}</p>}
+                {u.collegeName && <p className="text-primary-200 text-sm mt-1">{u.collegeName}</p>}
+                {u.cityName && u.countryName && <p className="text-primary-300 text-sm">{u.cityName}, {u.countryName}</p>}
               </div>
             </div>
 
             <div className="flex flex-wrap gap-3">
-              {isOwnProfile ? (
+              {isOwnProfile && (
                 <button className="px-6 py-2 bg-white text-primary-900 rounded-lg font-semibold hover:bg-primary-50 transition-colors">
                   Edit Profile
                 </button>
-              ) : (
-                <button className="px-6 py-2 border-2 border-white text-white rounded-lg font-semibold hover:bg-white/10 transition-colors">
-                  Follow
-                </button>
               )}
-              <button className="px-6 py-2 border-2 border-white/50 text-white rounded-lg font-semibold hover:bg-white/10 transition-colors">
-                Message
-              </button>
             </div>
           </div>
         </div>
@@ -140,15 +121,14 @@ const Profile: React.FC = () => {
       <div className="-mt-6 px-4 sm:px-6 lg:px-8 pb-8">
         <div className="max-w-7xl mx-auto">
           <div className="bg-white rounded-2xl border border-gray-200 p-6 shadow-sm">
-            <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-8 gap-6 text-center">
-              <StatCard label="Solved" value={s?.problemsSolved || 0} icon="🏆" />
-              <StatCard label="Submissions" value={s?.totalSubmissions || 0} icon="📝" />
-              <StatCard label="Acceptance" value={`${s?.acceptanceRate || 0}%`} icon="📊" />
-              <StatCard label="Contests" value={s?.contestsParticipated || 0} icon="⚔️" />
-              <StatCard label="Tracks" value={s?.tracksCompleted || 0} icon="📚" />
-              <StatCard label="Streak" value={`${s?.currentStreak || 0}d`} icon="🔥" />
-              <StatCard label="Max Streak" value={`${s?.maxStreak || 0}d`} icon="⚡" />
-              <StatCard label="Rating" value={s?.rating || 0} icon="⭐" />
+            <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-6 text-center">
+              <StatCard label="Solved" value={s?.solvedProblems || 0} />
+              <StatCard label="Submissions" value={s?.totalSubmissions || 0} />
+              <StatCard label="Acceptance" value={`${s?.acceptanceRate?.toFixed(1) || 0}%`} />
+              <StatCard label="Contests" value={s?.contestsRegistered || 0} />
+              <StatCard label="Tracks" value={s?.tracksCompleted || 0} />
+              <StatCard label="Streak" value={`${s?.currentStreak || 0}d`} />
+              <StatCard label="Max Streak" value={`${s?.maxStreak || 0}d`} />
             </div>
           </div>
         </div>
@@ -204,7 +184,7 @@ const Profile: React.FC = () => {
                       <div key={sub.submissionId} className="p-4 hover:bg-gray-50 flex items-center justify-between">
                         <div className="flex items-center gap-4">
                           <div className="w-10 h-10 rounded-lg bg-gray-100 flex items-center justify-center">
-                            <span className="text-xs font-mono text-gray-600">{sub.language?.toUpperCase()}</span>
+                            <span className="text-xs font-mono text-gray-600">{(sub.languageName || sub.language)?.toUpperCase()}</span>
                           </div>
                           <div>
                             <Link to={`/problems/${sub.problemSlug}`} className="font-medium text-gray-900 hover:text-primary-600">
@@ -214,13 +194,13 @@ const Profile: React.FC = () => {
                           </div>
                         </div>
                         <span className={`px-3 py-1 rounded-full text-xs font-medium ${
-                          sub.status === 'ACCEPTED' ? 'bg-green-100 text-green-700' :
-                          sub.status === 'WRONG_ANSWER' ? 'bg-red-100 text-red-700' :
-                          sub.status === 'TIME_LIMIT_EXCEEDED' ? 'bg-orange-100 text-orange-700' :
-                          sub.status === 'COMPILATION_ERROR' ? 'bg-red-100 text-red-700' :
+                          (sub.verdict || sub.status) === 'ACCEPTED' ? 'bg-green-100 text-green-700' :
+                          (sub.verdict || sub.status) === 'WRONG_ANSWER' ? 'bg-red-100 text-red-700' :
+                          (sub.verdict || sub.status) === 'TIME_LIMIT_EXCEEDED' ? 'bg-orange-100 text-orange-700' :
+                          (sub.verdict || sub.status) === 'COMPILATION_ERROR' ? 'bg-red-100 text-red-700' :
                           'bg-blue-100 text-blue-700'
                         }`}>
-                          {sub.status}
+                          {sub.verdict || sub.status}
                         </span>
                       </div>
                     ))
@@ -231,35 +211,28 @@ const Profile: React.FC = () => {
 
             {/* Sidebar */}
             <div className="space-y-6">
-              {/* Skills/Tags */}
               <div className="bg-white rounded-xl border border-gray-200 p-6">
-                <h3 className="text-lg font-semibold text-gray-900 mb-4">Top Tags</h3>
-                <div className="flex flex-wrap gap-2">
-                  {u.topTags?.slice(0, 10).map((tag: any) => (
-                    <span key={tag.name} className="px-3 py-1 bg-primary-50 text-primary-700 rounded-full text-sm">
-                      {tag.name} <span className="text-primary-500">({tag.count})</span>
-                    </span>
-                  ))}
-                </div>
-              </div>
-
-              {/* Badges */}
-              <div className="bg-white rounded-xl border border-gray-200 p-6">
-                <h3 className="text-lg font-semibold text-gray-900 mb-4">Badges</h3>
-                <div className="flex flex-wrap gap-3">
-                  {u.badges?.map((badge: any) => (
-                    <div key={badge.id} className="flex items-center gap-2 px-3 py-2 bg-gray-50 rounded-lg">
-                      <span className="text-2xl">{badge.icon}</span>
-                      <div>
-                        <p className="font-medium text-gray-900 text-sm">{badge.name}</p>
-                        <p className="text-xs text-gray-500">{badge.description}</p>
-                      </div>
-                    </div>
-                  ))}
-                  {(!u.badges || u.badges.length === 0) && (
-                    <p className="text-gray-500 text-sm">No badges yet. Keep solving to earn them!</p>
-                  )}
-                </div>
+                <h3 className="text-lg font-semibold text-gray-900 mb-4">Account Info</h3>
+                <dl className="space-y-3 text-sm">
+                  <div className="flex justify-between">
+                    <dt className="text-gray-500">Email</dt>
+                    <dd className="text-gray-900">{u.email}</dd>
+                  </div>
+                  <div className="flex justify-between">
+                    <dt className="text-gray-500">Status</dt>
+                    <dd>
+                      <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${
+                        u.accountStatus === 'ACTIVE' ? 'bg-green-100 text-green-700' : 'bg-yellow-100 text-yellow-700'
+                      }`}>
+                        {u.accountStatus}
+                      </span>
+                    </dd>
+                  </div>
+                  <div className="flex justify-between">
+                    <dt className="text-gray-500">Roles</dt>
+                    <dd className="text-gray-900">{Array.isArray(u.roles) ? u.roles.join(', ') : [...(u.roles || [])].join(', ')}</dd>
+                  </div>
+                </dl>
               </div>
             </div>
           </div>
@@ -288,21 +261,21 @@ const Profile: React.FC = () => {
                           {sub.problemTitle}
                         </Link>
                       </td>
-                      <td className="px-6 py-4 text-sm font-mono text-gray-600">{sub.language}</td>
+                      <td className="px-6 py-4 text-sm font-mono text-gray-600">{sub.languageName || sub.language}</td>
                       <td className="px-6 py-4">
                         <span className={`px-2 py-1 rounded-full text-xs font-medium ${
-                          sub.status === 'ACCEPTED' ? 'bg-green-100 text-green-700' :
-                          sub.status === 'WRONG_ANSWER' ? 'bg-red-100 text-red-700' :
-                          sub.status === 'TIME_LIMIT_EXCEEDED' ? 'bg-orange-100 text-orange-700' :
-                          sub.status === 'COMPILATION_ERROR' ? 'bg-red-100 text-red-700' :
+                          (sub.verdict || sub.status) === 'ACCEPTED' ? 'bg-green-100 text-green-700' :
+                          (sub.verdict || sub.status) === 'WRONG_ANSWER' ? 'bg-red-100 text-red-700' :
+                          (sub.verdict || sub.status) === 'TIME_LIMIT_EXCEEDED' ? 'bg-orange-100 text-orange-700' :
+                          (sub.verdict || sub.status) === 'COMPILATION_ERROR' ? 'bg-red-100 text-red-700' :
                           'bg-blue-100 text-blue-700'
                         }`}>
-                          {sub.status}
+                          {sub.verdict || sub.status}
                         </span>
                       </td>
-                      <td className="px-6 py-4 text-sm text-gray-900">{sub.score}%</td>
-                      <td className="px-6 py-4 text-sm text-gray-500">{sub.timeMs} ms</td>
-                      <td className="px-6 py-4 text-sm text-gray-500">{(sub.memoryKb / 1024).toFixed(1)} MB</td>
+                      <td className="px-6 py-4 text-sm text-gray-900">{sub.score ?? '-'}</td>
+                      <td className="px-6 py-4 text-sm text-gray-500">{sub.executionTimeMs != null ? `${sub.executionTimeMs} ms` : '-'}</td>
+                      <td className="px-6 py-4 text-sm text-gray-500">{sub.memoryUsedKb != null ? `${(sub.memoryUsedKb / 1024).toFixed(1)} MB` : '-'}</td>
                       <td className="px-6 py-4 text-sm text-gray-500">{new Date(sub.submittedAt).toLocaleString()}</td>
                     </tr>
                   ))}
@@ -320,11 +293,11 @@ const Profile: React.FC = () => {
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-4">
                       <div className="w-12 h-12 rounded-lg bg-primary-100 flex items-center justify-center text-primary-600 font-bold">
-                        ⚔️
+                        C
                       </div>
                       <div>
-                        <h3 className="font-semibold text-gray-900">{contest.title}</h3>
-                        <p className="text-sm text-gray-500">Rank: #{contest.rank} • Score: {contest.score}</p>
+                        <h3 className="font-semibold text-gray-900">{contest.contestName}</h3>
+                        <p className="text-sm text-gray-500">{contest.problems?.length || 0} problems</p>
                       </div>
                     </div>
                     <span className={`px-3 py-1 rounded-full text-sm font-medium ${
@@ -353,7 +326,7 @@ const Profile: React.FC = () => {
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-4">
                       <div className="w-12 h-12 rounded-lg bg-green-100 flex items-center justify-center text-green-600">
-                        📚
+                        T
                       </div>
                       <div>
                         <h3 className="font-semibold text-gray-900">{track.trackName}</h3>
@@ -386,13 +359,11 @@ const Profile: React.FC = () => {
   );
 };
 
-const StatCard: React.FC<{ label: string; value: number | string; icon: string }> = ({
+const StatCard: React.FC<{ label: string; value: number | string }> = ({
   label,
   value,
-  icon,
 }) => (
   <div className="p-4">
-    <div className="text-3xl mb-2">{icon}</div>
     <p className="text-2xl font-bold text-gray-900">{value}</p>
     <p className="text-sm text-gray-500">{label}</p>
   </div>

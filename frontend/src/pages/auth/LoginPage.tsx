@@ -2,7 +2,7 @@ import React from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { useMutation } from '@tanstack/react-query';
-import { apiHelpers } from '../../services/api';
+import { useAuthStore } from '../../store/authStore';
 import { toast } from 'react-hot-toast';
 
 interface LoginForm {
@@ -20,8 +20,10 @@ const LoginPage: React.FC = () => {
     defaultValues: { rememberMe: true },
   });
 
+  const { login } = useAuthStore();
+
   const loginMutation = useMutation({
-    mutationFn: (data: LoginForm) => apiHelpers.auth.login(data.email, data.password),
+    mutationFn: (data: LoginForm) => login(data.email, data.password),
     onSuccess: () => {
       toast.success('Welcome back!');
       navigate(redirect, { replace: true });

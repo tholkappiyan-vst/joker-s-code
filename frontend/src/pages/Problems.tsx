@@ -104,8 +104,8 @@ const Problems: React.FC = () => {
                       <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Problem</th>
                       <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Difficulty</th>
                       <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Tags</th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Acceptance</th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Submissions</th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Score</th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Test Cases</th>
                       <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
                     </tr>
                   </thead>
@@ -134,7 +134,7 @@ const Problems: React.FC = () => {
                           <div className="flex flex-wrap gap-1">
                             {problem.tags?.slice(0, 3).map((tag: any) => (
                               <span key={tag.tagId} className="px-2 py-0.5 bg-gray-100 text-gray-600 rounded text-xs">
-                                {tag.name}
+                                {tag.tagName}
                               </span>
                             ))}
                             {problem.tags && problem.tags.length > 3 && (
@@ -145,10 +145,10 @@ const Problems: React.FC = () => {
                           </div>
                         </td>
                         <td className="px-6 py-4 text-sm text-gray-900">
-                          {problem.acceptanceRate?.toFixed(1) || 0}%
+                          {problem.maxScore || 0} pts
                         </td>
                         <td className="px-6 py-4 text-sm text-gray-500">
-                          {problem.totalSubmissions || 0}
+                          {problem.sampleTestcaseCount + problem.hiddenTestcaseCount} cases
                         </td>
                         <td className="px-6 py-4">
                           <span className={`px-2 py-1 rounded-full text-xs font-medium ${

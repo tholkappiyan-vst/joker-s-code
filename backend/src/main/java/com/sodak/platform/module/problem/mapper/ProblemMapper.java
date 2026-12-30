@@ -11,6 +11,7 @@ import org.mapstruct.MappingTarget;
 import org.mapstruct.Named;
 import org.mapstruct.factory.Mappers;
 
+import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -24,6 +25,8 @@ public interface ProblemMapper {
     @Mapping(target = "tagIds", source = "tags", qualifiedByName = "extractTagIds")
     @Mapping(target = "languageIds", source = "languages", qualifiedByName = "extractLanguageIds")
     @Mapping(target = "companyIds", source = "companies", qualifiedByName = "extractCompanyIds")
+    @Mapping(target = "tags", source = "tags", qualifiedByName = "extractTagInfos")
+    @Mapping(target = "supportedLanguages", source = "languages", qualifiedByName = "extractLanguageInfos")
     @Mapping(target = "hasSolution", expression = "java(problem.getSolutions() != null && !problem.getSolutions().isEmpty())")
     ProblemDto toDto(Problem problem);
 
@@ -32,6 +35,8 @@ public interface ProblemMapper {
     @Mapping(target = "tagIds", source = "tags", qualifiedByName = "extractTagIds")
     @Mapping(target = "languageIds", source = "languages", qualifiedByName = "extractLanguageIds")
     @Mapping(target = "companyIds", source = "companies", qualifiedByName = "extractCompanyIds")
+    @Mapping(target = "tags", source = "tags", qualifiedByName = "extractTagInfos")
+    @Mapping(target = "supportedLanguages", source = "languages", qualifiedByName = "extractLanguageInfos")
     @Mapping(target = "hasSolution", expression = "java(problem.getSolutions() != null && !problem.getSolutions().isEmpty())")
     ProblemDto toDetailDto(Problem problem);
 
@@ -41,6 +46,8 @@ public interface ProblemMapper {
     @Mapping(target = "companies", ignore = true)
     @Mapping(target = "solutions", ignore = true)
     @Mapping(target = "testcases", ignore = true)
+    @Mapping(target = "generators", ignore = true)
+    @Mapping(target = "batches", ignore = true)
     @Mapping(target = "status", ignore = true)
     @Mapping(target = "visibility", ignore = true)
     @Mapping(target = "createdAt", ignore = true)
@@ -53,6 +60,8 @@ public interface ProblemMapper {
     @Mapping(target = "companies", ignore = true)
     @Mapping(target = "solutions", ignore = true)
     @Mapping(target = "testcases", ignore = true)
+    @Mapping(target = "generators", ignore = true)
+    @Mapping(target = "batches", ignore = true)
     void updateEntity(@MappingTarget Problem problem, ProblemDto dto);
 
     @Named("extractTagIds")
@@ -68,5 +77,21 @@ public interface ProblemMapper {
     @Named("extractCompanyIds")
     default Set<Long> extractCompanyIds(Set<Company> companies) {
         return companies == null ? Set.of() : companies.stream().map(Company::getCompanyId).collect(Collectors.toSet());
+    }
+
+    @Named("extractTagInfos")
+    default List<ProblemDto.TagInfo> extractTagInfos(Set<Tag> tags) {
+        if (tags == null) return List.of();
+        return tags.stream()
+                .map(t -> ProblemDto.TagInfo.builder().tagId(t.getTagId()).tagName(t.getTagName()).build())
+                .collect(Collectors.toList());
+    }
+
+    @Named("extractLanguageInfos")
+    default List<ProblemDto.LanguageInfo> extractLanguageInfos(Set<Language> languages) {
+        if (languages == null) return List.of();
+        return languages.stream()
+                .map(l -> ProblemDto.LanguageInfo.builder().languageId(l.getLanguageId()).languageName(l.getLanguageName()).build())
+                .collect(Collectors.toList());
     }
 }

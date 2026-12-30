@@ -2,6 +2,8 @@ package com.sodak.platform.module.profile.controller;
 
 import com.sodak.platform.common.dto.ApiResponse;
 import com.sodak.platform.common.dto.PageResponse;
+import com.sodak.platform.module.problem.dto.SubmissionListDto;
+import com.sodak.platform.module.problem.service.SubmissionService;
 import com.sodak.platform.module.profile.dto.NotificationDto;
 import com.sodak.platform.module.profile.dto.StatisticsDto;
 import com.sodak.platform.module.profile.dto.UserProfileDto;
@@ -22,6 +24,7 @@ import org.springframework.web.bind.annotation.*;
 public class UserProfileController {
 
     private final UserProfileService userProfileService;
+    private final SubmissionService submissionService;
 
     @GetMapping("/me")
     @Operation(summary = "Get current user profile")
@@ -61,6 +64,15 @@ public class UserProfileController {
             @PathVariable Long notificationId,
             @AuthenticationPrincipal JwtUserDetails currentUser) {
         return ResponseEntity.ok(userProfileService.markNotificationAsRead(notificationId, currentUser));
+    }
+
+    @GetMapping("/me/submissions")
+    @Operation(summary = "Get current user's submissions")
+    public ResponseEntity<ApiResponse<PageResponse<SubmissionListDto>>> getUserSubmissions(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size,
+            @AuthenticationPrincipal JwtUserDetails currentUser) {
+        return ResponseEntity.ok(submissionService.getUserSubmissions(currentUser, page, size));
     }
 
     @GetMapping("/users/{userId}/statistics/overall")

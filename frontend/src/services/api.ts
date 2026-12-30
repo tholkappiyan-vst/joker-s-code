@@ -42,7 +42,12 @@ const processQueue = (error: Error | null, token: string | null = null) => {
 };
 
 api.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    if (response.data && typeof response.data === 'object' && 'success' in response.data && 'data' in response.data) {
+      response.data = response.data.data;
+    }
+    return response;
+  },
   async (error: AxiosError) => {
     const originalRequest = error.config as InternalAxiosRequestConfig & { _retry?: boolean };
 
@@ -102,10 +107,10 @@ export const apiHelpers = {
     list: (params?: { page?: number; size?: number; difficulty?: string; tagId?: number; search?: string }) =>
       api.get('/problems', { params }),
     get: (slug: string) => api.get(`/problems/${slug}`),
-    create: (data: any) => api.post('/author/problems', data),
-    update: (problemId: number, data: any) => api.put(`/author/problems/${problemId}`, data),
-    publish: (problemId: number) => api.post(`/author/problems/${problemId}/publish`),
-    delete: (problemId: number) => api.delete(`/author/problems/${problemId}`),
+    create: (data: any) => api.post('/problems', data),
+    update: (problemId: number, data: any) => api.put(`/problems/${problemId}`, data),
+    publish: (problemId: number) => api.post(`/problems/${problemId}/publish`),
+    delete: (problemId: number) => api.delete(`/problems/${problemId}`),
     run: (slug: string, data: { sourceCode: string; languageId: number; customInput?: string }) =>
       api.post(`/problems/${slug}/run`, data),
     submit: (slug: string, data: { sourceCode: string; languageId: number; verifiedRunId: number }) =>
@@ -139,31 +144,28 @@ export const apiHelpers = {
       api.get('/tracks', { params }),
     get: (trackId: number) => api.get(`/tracks/${trackId}`),
     enroll: (trackId: number) => api.post(`/tracks/${trackId}/enroll`),
+    problems: (trackId: number) => api.get(`/tracks/${trackId}/problems`),
     problem: (trackId: number, slug: string) => api.get(`/tracks/${trackId}/problems/${slug}`),
     myStatus: (trackId: number) => api.get(`/tracks/${trackId}/enrollment`),
     myEnrollments: (params?: { status?: string; page?: number; size?: number }) =>
       api.get('/tracks/my/enrollments', { params }),
   },
 
-  // Submissions
-  submissions: {
-    get: (submissionId: number) => api.get(`/submissions/${submissionId}`),
-    list: (params?: { page?: number; size?: number }) => api.get('/submissions', { params }),
-  },
-
-  // Languages & Tags
+  // Languages
   languages: {
     list: () => api.get('/languages'),
-  },
-  tags: {
-    list: () => api.get('/tags'),
   },
 
   // Companies
   companies: {
-    list: () => api.get('/companies'),
     problems: (slug: string, params?: { page?: number; size?: number }) =>
       api.get(`/companies/${slug}/problems`, { params }),
+  },
+
+  // Submissions
+  submissions: {
+    list: (params?: { page?: number; size?: number }) =>
+      api.get('/me/submissions', { params }),
   },
 
   // User Profile & Statistics
@@ -236,36 +238,36 @@ export const apiHelpers = {
   // Author
   author: {
     problems: {
-      list: (params?: { page?: number; size?: number }) => api.get('/author/problems', { params }),
-      create: (data: any) => api.post('/author/problems', data),
-      update: (problemId: number, data: any) => api.patch(`/author/problems/${problemId}`, data),
-      delete: (problemId: number) => api.delete(`/author/problems/${problemId}`),
-      publish: (problemId: number) => api.post(`/author/problems/${problemId}/publish`),
-      companies: (problemId: number, data: any) => api.put(`/author/problems/${problemId}/companies`, data),
+      list: (params?: { page?: number; size?: number }) => api.get('/problems', { params }),
+      create: (data: any) => api.post('/problems', data),
+      update: (problemId: number, data: any) => api.put(`/problems/${problemId}`, data),
+      delete: (problemId: number) => api.delete(`/problems/${problemId}`),
+      publish: (problemId: number) => api.post(`/problems/${problemId}/publish`),
+      companies: (problemId: number, data: any) => api.put(`/problems/${problemId}/companies`, data),
       generators: {
-        list: (problemId: number) => api.get(`/author/problems/${problemId}/generators`),
-        create: (problemId: number, data: any) => api.post(`/author/problems/${problemId}/generators`, data),
+        list: (problemId: number) => api.get(`/problems/${problemId}/generators`),
+        create: (problemId: number, data: any) => api.post(`/problems/${problemId}/generators`, data),
       },
       testcases: {
         generateInputs: (problemId: number, data: any) =>
-          api.post(`/author/problems/${problemId}/testcases/generate-inputs`, data),
+          api.post(`/problems/${problemId}/testcases/generate-inputs`, data),
         generateOutputs: (problemId: number, data: any) =>
-          api.post(`/author/problems/${problemId}/testcases/generate-outputs`, data),
-        create: (problemId: number, data: any) => api.post(`/author/problems/${problemId}/testcases`, data),
-        batches: (problemId: number) => api.get(`/author/problems/${problemId}/testcase-batches`),
+          api.post(`/problems/${problemId}/testcases/generate-outputs`, data),
+        create: (problemId: number, data: any) => api.post(`/problems/${problemId}/testcases`, data),
+        batches: (problemId: number) => api.get(`/problems/${problemId}/testcase-batches`),
       },
       solution: (problemId: number, data: { sourceCode: string; languageId: number }) =>
-        api.put(`/author/problems/${problemId}/solution`, data),
+        api.put(`/problems/${problemId}/solution`, data),
     },
     contests: {
       list: (params?: { page?: number; size?: number }) => api.get('/author/contests', { params }),
       create: (data: any) => api.post('/author/contests', data),
-      get: (contestId: number) => api.get(`/author/contests/${contestId}`),
-      update: (contestId: number, data: any) => api.patch(`/author/contests/${contestId}`, data),
+      get: (contestId: number) => api.get(`/contests/${contestId}`),
+      update: (contestId: number, data: any) => api.put(`/contests/${contestId}`, data),
       delete: (contestId: number) => api.delete(`/author/contests/${contestId}`),
       publish: (contestId: number) => api.post(`/author/contests/${contestId}/publish`),
       end: (contestId: number) => api.post(`/author/contests/${contestId}/end`),
-      schedule: (contestId: number, data: any) => api.patch(`/author/contests/${contestId}/schedule`, data),
+      schedule: (contestId: number, data: any) => api.put(`/author/contests/${contestId}/schedule`, data),
       problems: {
         add: (contestId: number, data: any) => api.post(`/author/contests/${contestId}/problems`, data),
         remove: (contestId: number, problemId: number) => api.delete(`/author/contests/${contestId}/problems/${problemId}`),

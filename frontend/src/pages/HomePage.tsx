@@ -158,14 +158,14 @@ const HomePage: React.FC = () => {
                     }`}>
                       {problem.difficulty}
                     </span>
-                    <span className="text-sm text-gray-500">{problem.acceptanceRate?.toFixed(1) || 0}% AC</span>
+                    <span className="text-sm text-gray-500">{problem.maxScore} pts</span>
                   </div>
                   <h3 className="font-semibold text-gray-900 mb-2">{problem.title}</h3>
                   <p className="text-sm text-gray-500 line-clamp-2 mb-4">{problem.description?.substring(0, 100)}...</p>
                   <div className="flex flex-wrap gap-1">
                     {problem.tags?.slice(0, 3).map((tag: any) => (
                       <span key={tag.tagId} className="px-2 py-0.5 bg-gray-100 text-gray-600 rounded text-xs">
-                        {tag.name}
+                        {tag.tagName}
                       </span>
                     ))}
                   </div>
@@ -199,7 +199,7 @@ const HomePage: React.FC = () => {
                 <Link key={contest.contestId} to={`/contests/${contest.contestId}`} className="block">
                   <div className="bg-white rounded-xl border border-gray-200 p-6 hover:shadow-lg hover:border-primary-300 transition-all duration-200 h-full">
                     <div className="flex items-start justify-between mb-3">
-                      <h3 className="text-lg font-semibold text-gray-900">{contest.title}</h3>
+                      <h3 className="text-lg font-semibold text-gray-900">{contest.contestName}</h3>
                       <span className="px-2 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-700">
                         {contest.status}
                       </span>
@@ -216,7 +216,7 @@ const HomePage: React.FC = () => {
                         <svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                         </svg>
-                        <span>{contest.durationMinutes} min • {contest.problemCount} problems</span>
+                        <span>{contest.problems?.length || 0} problems</span>
                       </div>
                     </div>
                     <button className="mt-4 w-full px-4 py-2 bg-primary-600 text-white rounded-lg font-medium hover:bg-primary-700 transition-colors">

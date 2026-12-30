@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { useAuthStore } from '../store/authStore';
+import { useAuthStore, getDisplayName } from '../store/authStore';
 import { apiHelpers } from '../services/api';
 import { formatDistanceToNow } from 'date-fns';
 
@@ -28,7 +28,7 @@ const Dashboard: React.FC = () => {
 
   const { data: activeTracks } = useQuery({
     queryKey: ['active-tracks', user?.userId],
-    queryFn: () => apiHelpers.tracks.list({ status: 'ACTIVE', page: 0, size: 3 }),
+    queryFn: () => apiHelpers.tracks.myEnrollments({ status: 'ACTIVE', page: 0, size: 3 }),
     enabled: isAuthenticated,
   });
 
@@ -55,13 +55,14 @@ const Dashboard: React.FC = () => {
     );
   }
 
+  const s = stats?.data;
   const statCards = [
-    { label: 'Problems Solved', value: stats?.data?.problemsSolved || 0, icon: '🏆', color: 'bg-yellow-500' },
-    { label: 'Contests', value: stats?.data?.contestsParticipated || 0, icon: '⚔️', color: 'bg-blue-500' },
-    { label: 'Tracks Completed', value: stats?.data?.tracksCompleted || 0, icon: '📚', color: 'bg-green-500' },
-    { label: 'Acceptance Rate', value: `${stats?.data?.acceptanceRate || 0}%`, icon: '📊', color: 'bg-purple-500' },
-    { label: 'Current Streak', value: `${stats?.data?.currentStreak || 0} days`, icon: '🔥', color: 'bg-orange-500' },
-    { label: 'Rating', value: stats?.data?.rating || 0, icon: '⭐', color: 'bg-red-500' },
+    { label: 'Problems Solved', value: s?.solvedProblems || 0, icon: '🏆', color: 'bg-yellow-500' },
+    { label: 'Contests', value: s?.contestsRegistered || 0, icon: '⚔️', color: 'bg-blue-500' },
+    { label: 'Tracks Completed', value: s?.tracksCompleted || 0, icon: '📚', color: 'bg-green-500' },
+    { label: 'Acceptance Rate', value: `${s?.acceptanceRate?.toFixed(1) || 0}%`, icon: '📊', color: 'bg-purple-500' },
+    { label: 'Current Streak', value: `${s?.currentStreak || 0} days`, icon: '🔥', color: 'bg-orange-500' },
+    { label: 'Submissions', value: s?.totalSubmissions || 0, icon: '📝', color: 'bg-red-500' },
   ];
 
   return (
@@ -74,9 +75,9 @@ const Dashboard: React.FC = () => {
               <h1 className="text-2xl font-bold text-gray-900">Dashboard</h1>
             </div>
             <div className="flex items-center gap-4">
-              <span className="text-sm text-gray-600">Welcome, {user?.username}</span>
+              <span className="text-sm text-gray-600">Welcome, {getDisplayName(user)}</span>
               <div className="w-8 h-8 rounded-full bg-primary-100 flex items-center justify-center text-primary-700 font-medium">
-                {user?.username?.charAt(0).toUpperCase()}
+                {getDisplayName(user).charAt(0).toUpperCase()}
               </div>
             </div>
           </div>
@@ -171,9 +172,9 @@ const Dashboard: React.FC = () => {
                           ⚔️
                         </div>
                         <div className="flex-1">
-                          <p className="font-medium text-gray-900">{contest.title}</p>
+                          <p className="font-medium text-gray-900">{contest.contestName}</p>
                           <p className="text-sm text-gray-500">
-                            Starts {formatDistanceToNow(new Date(contest.startTime), { addSuffix: true })} • {contest.durationMinutes} min
+                            Starts {formatDistanceToNow(new Date(contest.startTime), { addSuffix: true })}
                           </p>
                         </div>
                         <span className="px-2 py-1 bg-blue-100 text-blue-700 text-xs font-medium rounded">

@@ -6,36 +6,34 @@ import { apiHelpers } from '../../services/api';
 import { toast } from 'react-hot-toast';
 
 interface RegisterForm {
-  username: string;
+  firstName: string;
+  lastName: string;
   email: string;
   password: string;
   confirmPassword: string;
-  role: 'CANDIDATE' | 'AUTHOR';
   terms: boolean;
 }
 
 const RegisterPage: React.FC = () => {
   const navigate = useNavigate();
 
-  const { register, handleSubmit, watch, formState: { errors }, setError } = useForm<RegisterForm>({
-    defaultValues: { role: 'CANDIDATE' },
-  });
+  const { register, handleSubmit, formState: { errors }, setError } = useForm<RegisterForm>();
 
   const registerMutation = useMutation({
     mutationFn: (data: Omit<RegisterForm, 'confirmPassword' | 'terms'>) => apiHelpers.auth.register({
       email: data.email,
       password: data.password,
-      firstName: data.username,
-      lastName: ''
+      firstName: data.firstName,
+      lastName: data.lastName,
     }),
     onSuccess: () => {
-      toast.success('Account created successfully!');
+      toast.success('Account created successfully! Please sign in.');
       navigate('/login', { replace: true });
     },
     onError: (error: any) => {
       const message = error.response?.data?.message || 'Registration failed';
       if (error.response?.data?.field) {
-        setError(error.response.data.field as 'username' | 'email', { message });
+        setError(error.response.data.field as 'firstName' | 'email', { message });
       } else {
         toast.error(message);
       }
@@ -72,38 +70,65 @@ const RegisterPage: React.FC = () => {
       <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md">
         <div className="bg-white py-8 px-6 shadow-sm rounded-xl border border-gray-200">
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
-            <div>
-              <label htmlFor="username" className="block text-sm font-medium text-gray-700">Username</label>
-              <div className="mt-1">
-                <input
-                  id="username"
-                  type="text"
-                  autoComplete="username"
-                  required
-                  {...register('username', {
-                    required: 'Username is required',
-                    minLength: {
-                      value: 3,
-                      message: 'Username must be at least 3 characters',
-                    },
-                    maxLength: {
-                      value: 30,
-                      message: 'Username must be at most 30 characters',
-                    },
-                    pattern: {
-                      value: /^[a-zA-Z0-9_-]+$/,
-                      message: 'Username can only contain letters, numbers, underscores and hyphens',
-                    },
-                  })}
-                  className={`appearance-none relative block w-full px-3 py-2 border rounded-lg text-gray-900 placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500 ${
-                    errors.username ? 'border-red-500' : 'border-gray-300'
-                  }`}
-                  placeholder="johndoe"
-                />
-                {errors.username && (
-                  <p className="mt-1 text-sm text-red-600">{errors.username.message}</p>
-                )}
-                <p className="mt-1 text-xs text-gray-500">3-30 characters, letters, numbers, underscore, hyphen</p>
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <label htmlFor="firstName" className="block text-sm font-medium text-gray-700">First Name</label>
+                <div className="mt-1">
+                  <input
+                    id="firstName"
+                    type="text"
+                    autoComplete="given-name"
+                    required
+                    {...register('firstName', {
+                      required: 'First name is required',
+                      minLength: {
+                        value: 1,
+                        message: 'First name is required',
+                      },
+                      maxLength: {
+                        value: 100,
+                        message: 'First name must be at most 100 characters',
+                      },
+                    })}
+                    className={`appearance-none relative block w-full px-3 py-2 border rounded-lg text-gray-900 placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500 ${
+                      errors.firstName ? 'border-red-500' : 'border-gray-300'
+                    }`}
+                    placeholder="John"
+                  />
+                  {errors.firstName && (
+                    <p className="mt-1 text-sm text-red-600">{errors.firstName.message}</p>
+                  )}
+                </div>
+              </div>
+
+              <div>
+                <label htmlFor="lastName" className="block text-sm font-medium text-gray-700">Last Name</label>
+                <div className="mt-1">
+                  <input
+                    id="lastName"
+                    type="text"
+                    autoComplete="family-name"
+                    required
+                    {...register('lastName', {
+                      required: 'Last name is required',
+                      minLength: {
+                        value: 1,
+                        message: 'Last name is required',
+                      },
+                      maxLength: {
+                        value: 100,
+                        message: 'Last name must be at most 100 characters',
+                      },
+                    })}
+                    className={`appearance-none relative block w-full px-3 py-2 border rounded-lg text-gray-900 placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500 ${
+                      errors.lastName ? 'border-red-500' : 'border-gray-300'
+                    }`}
+                    placeholder="Doe"
+                  />
+                  {errors.lastName && (
+                    <p className="mt-1 text-sm text-red-600">{errors.lastName.message}</p>
+                  )}
+                </div>
               </div>
             </div>
 
@@ -179,52 +204,6 @@ const RegisterPage: React.FC = () => {
                 {errors.confirmPassword && (
                   <p className="mt-1 text-sm text-red-600">{errors.confirmPassword.message}</p>
                 )}
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">I want to</label>
-              <div className="grid grid-cols-2 gap-3">
-                {(['CANDIDATE', 'AUTHOR'] as const).map((role) => (
-                  <label
-                    key={role}
-                    className={`relative cursor-pointer border-2 rounded-lg p-4 transition-all ${
-                      watch('role') === role
-                        ? 'border-primary-500 bg-primary-50'
-                        : 'border-gray-200 hover:border-gray-300'
-                    }`}
-                  >
-                    <input
-                      type="radio"
-                      value={role}
-                      {...register('role')}
-                      className="sr-only"
-                    />
-                    <div className="flex items-center gap-3">
-                      <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${
-                        role === 'CANDIDATE' ? 'bg-blue-100 text-blue-600' : 'bg-green-100 text-green-600'
-                      }`}>
-                        {role === 'CANDIDATE' ? (
-                          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 20l4-16m4 16l4-16M6 12a4 4 0 11-8 0 4 4 0 018 0z" />
-                          </svg>
-                        ) : (
-                          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
-                          </svg>
-                        )}
-                      </div>
-                      <div>
-                        <p className="font-medium text-gray-900">{role === 'CANDIDATE' ? 'Solve Problems' : 'Create Content'}</p>
-                        <p className="text-sm text-gray-500">
-                          {role === 'CANDIDATE'
-                            ? 'Practice, compete, learn'
-                            : 'Author problems, contests, tracks'}
-                        </p>
-                      </div>
-                    </div>
-                  </label>
-                ))}
               </div>
             </div>
 

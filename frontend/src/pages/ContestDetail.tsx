@@ -78,7 +78,7 @@ const ContestDetail: React.FC = () => {
   }
 
   const c = contest.data;
-  const isRegistered = registration?.data?.status === 'REGISTERED';
+  const isRegistered = c.registered === true || registration?.data?.registered === true;
   const isRunning = c.status === 'RUNNING';
   const isUpcoming = c.status === 'SCHEDULED';
   const isEnded = c.status === 'COMPLETED';
@@ -109,7 +109,7 @@ const ContestDetail: React.FC = () => {
                     {c.status}
                   </span>
                 </div>
-                <h1 className="text-xl font-bold text-gray-900">{c.title}</h1>
+                <h1 className="text-xl font-bold text-gray-900">{c.contestName}</h1>
               </div>
             </div>
 
@@ -148,18 +148,14 @@ const ContestDetail: React.FC = () => {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* Contest Info Bar */}
         <div className="bg-white rounded-xl border border-gray-200 p-6 mb-6">
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-            <div>
-              <p className="text-sm text-gray-500">Duration</p>
-              <p className="text-2xl font-bold text-gray-900">{c.durationMinutes} min</p>
-            </div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             <div>
               <p className="text-sm text-gray-500">Problems</p>
-              <p className="text-2xl font-bold text-gray-900">{c.problemCount}</p>
+              <p className="text-2xl font-bold text-gray-900">{c.problems?.length || 0}</p>
             </div>
             <div>
-              <p className="text-sm text-gray-500">Registrations</p>
-              <p className="text-2xl font-bold text-gray-900">{c.registrationCount}</p>
+              <p className="text-sm text-gray-500">Author</p>
+              <p className="text-2xl font-bold text-gray-900">{c.authorName || 'N/A'}</p>
             </div>
             <div>
               <p className="text-sm text-gray-500">
@@ -243,7 +239,7 @@ const ContestDetail: React.FC = () => {
                   <li>ICPC-style scoring with penalty time</li>
                   <li>Problems have different point values</li>
                   <li>Ranking by total points, then penalty time</li>
-                  <li>Submissions allowed in: {c.allowedLanguages?.join(', ') || 'All languages'}</li>
+                  <li>Submissions allowed in all supported languages</li>
                 </ul>
               </div>
             </div>
@@ -326,34 +322,34 @@ const ContestDetail: React.FC = () => {
                     </tr>
                   ) : (
                     leaderboard?.data?.map((entry: any, idx: number) => (
-                      <tr key={entry.userId} className={`hover:bg-gray-50 ${entry.userId === user?.userId ? 'bg-primary-50' : ''}`}>
+                      <tr key={entry.candidateId} className={`hover:bg-gray-50 ${entry.candidateId === user?.userId ? 'bg-primary-50' : ''}`}>
                         <td className="px-6 py-4">
                           <span className={`font-bold text-lg ${
                             idx === 0 ? 'text-yellow-600' : idx === 1 ? 'text-gray-600' : idx === 2 ? 'text-orange-600' : 'text-gray-900'
                           }`}>
-                            #{idx + 1}
+                            #{entry.rank || idx + 1}
                           </span>
                         </td>
                         <td className="px-6 py-4">
                           <div className="flex items-center gap-3">
                             <div className="w-8 h-8 rounded-full bg-primary-100 flex items-center justify-center text-primary-700 font-medium">
-                              {entry.username?.charAt(0).toUpperCase()}
+                              {entry.candidateName?.charAt(0).toUpperCase()}
                             </div>
                             <div>
-                              <Link to={`/profile/${entry.username}`} className="font-medium text-gray-900 hover:text-primary-600">
-                                {entry.username}
-                              </Link>
-                              {entry.userId === user?.userId && (
+                              <span className="font-medium text-gray-900">
+                                {entry.candidateName}
+                              </span>
+                              {entry.candidateId === user?.userId && (
                                 <span className="ml-2 px-1.5 py-0.5 text-xs bg-primary-100 text-primary-700 rounded">You</span>
                               )}
                             </div>
                           </div>
                         </td>
                         <td className="px-6 py-4 text-lg font-bold text-gray-900">{entry.totalScore}</td>
-                        <td className="px-6 py-4 text-sm text-gray-500">{entry.penaltyMinutes} min</td>
-                        <td className="px-6 py-4 text-sm text-gray-900">{entry.solvedCount}/{c.problemCount}</td>
+                        <td className="px-6 py-4 text-sm text-gray-500">{Math.round((entry.penaltySeconds || 0) / 60)} min</td>
+                        <td className="px-6 py-4 text-sm text-gray-900">{entry.solvedCount}/{c.problems?.length || 0}</td>
                         <td className="px-6 py-4 text-sm text-gray-500">
-                          {entry.lastSubmissionTime ? formatDistanceToNow(new Date(entry.lastSubmissionTime), { addSuffix: true }) : '-'}
+                          {entry.lastAcceptedAt ? formatDistanceToNow(new Date(entry.lastAcceptedAt), { addSuffix: true }) : '-'}
                         </td>
                       </tr>
                     ))

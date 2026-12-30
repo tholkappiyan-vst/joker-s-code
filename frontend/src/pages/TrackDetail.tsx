@@ -29,7 +29,7 @@ const TrackDetail: React.FC = () => {
 
   const { data: problems } = useQuery({
     queryKey: ['track-problems', trackId, user?.userId],
-    queryFn: () => apiHelpers.tracks.problem(trackIdNum, ''),
+    queryFn: () => apiHelpers.tracks.problems(trackIdNum),
     enabled: !!trackId,
   });
 

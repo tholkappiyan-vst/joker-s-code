@@ -1,6 +1,7 @@
 package com.sodak.platform.module.problem.service;
 
 import com.sodak.platform.common.dto.ApiResponse;
+import com.sodak.platform.common.dto.PageResponse;
 import com.sodak.platform.common.exception.BusinessException;
 import com.sodak.platform.domain.entity.Language;
 import com.sodak.platform.domain.entity.Problem;
@@ -13,12 +14,17 @@ import com.sodak.platform.domain.repository.ProblemRepository;
 import com.sodak.platform.domain.repository.SubmissionRepository;
 import com.sodak.platform.domain.repository.SubmissionRunRepository;
 import com.sodak.platform.domain.repository.TestcaseRepository;
+import com.sodak.platform.module.problem.dto.SubmissionListDto;
 import com.sodak.platform.module.problem.dto.SubmitCodeRequest;
 import com.sodak.platform.module.problem.dto.SubmitCodeResponse;
 import com.sodak.platform.module.problem.dto.SubmissionTestcaseResult;
 import com.sodak.platform.security.JwtUserDetails;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -145,6 +151,43 @@ public class SubmissionService {
             submissionRepository.save(submission);
             throw new BusinessException("SUBMISSION_FAILED", "Submission failed: " + e.getMessage());
         }
+    }
+
+    @Transactional(readOnly = true)
+    public ApiResponse<PageResponse<SubmissionListDto>> getUserSubmissions(JwtUserDetails currentUser, int page, int size) {
+        Pageable pageable = PageRequest.of(page, Math.min(size, 100), Sort.by(Sort.Direction.DESC, "submittedAt"));
+        Page<Submission> submissions = submissionRepository.findByCandidateId(currentUser.getUserId(), pageable);
+        Page<SubmissionListDto> dtoPage = submissions.map(this::toListDto);
+        return ApiResponse.success(PageResponse.of(dtoPage));
+    }
+
+    @Transactional(readOnly = true)
+    public ApiResponse<PageResponse<SubmissionListDto>> getSubmissionsByProblem(String slug, JwtUserDetails currentUser, int page, int size) {
+        Problem problem = problemRepository.findBySlug(slug)
+                .orElseThrow(() -> new BusinessException("PROBLEM_NOT_FOUND", "Problem not found"));
+
+        Pageable pageable = PageRequest.of(page, Math.min(size, 100), Sort.by(Sort.Direction.DESC, "submittedAt"));
+        Page<Submission> submissions = submissionRepository.findByCandidateIdAndProblemId(
+                currentUser.getUserId(), problem.getProblemId(), pageable);
+        Page<SubmissionListDto> dtoPage = submissions.map(this::toListDto);
+        return ApiResponse.success(PageResponse.of(dtoPage));
+    }
+
+    private SubmissionListDto toListDto(Submission s) {
+        return SubmissionListDto.builder()
+                .submissionId(s.getSubmissionId())
+                .problemId(s.getProblem().getProblemId())
+                .problemSlug(s.getProblem().getSlug())
+                .problemTitle(s.getProblem().getTitle())
+                .languageName(s.getLanguage().getLanguageName())
+                .status(s.getExecutionStatus().name())
+                .verdict(s.getVerdict() != null ? s.getVerdict().name() : null)
+                .score(s.getScore())
+                .executionTimeMs(s.getExecutionTimeMs() != null ? s.getExecutionTimeMs().doubleValue() : null)
+                .memoryUsedKb(s.getMemoryUsedKb())
+                .submittedAt(s.getSubmittedAt())
+                .completedAt(s.getCompletedAt())
+                .build();
     }
 
     public boolean verifyOutput(String actualOutput, String expectedOutput) {

@@ -14,10 +14,12 @@ import java.util.Optional;
 @Repository
 public interface SubmissionRepository extends JpaRepository<Submission, Long> {
 
-    @Query("SELECT s FROM Submission s WHERE s.candidate.userId = :candidateId AND s.problem.problemId = :problemId")
+    @Query(value = "SELECT s FROM Submission s JOIN FETCH s.problem JOIN FETCH s.language WHERE s.candidate.userId = :candidateId AND s.problem.problemId = :problemId",
+           countQuery = "SELECT COUNT(s) FROM Submission s WHERE s.candidate.userId = :candidateId AND s.problem.problemId = :problemId")
     Page<Submission> findByCandidateIdAndProblemId(@Param("candidateId") Long candidateId, @Param("problemId") Long problemId, Pageable pageable);
 
-    @Query("SELECT s FROM Submission s WHERE s.candidate.userId = :candidateId")
+    @Query(value = "SELECT s FROM Submission s JOIN FETCH s.problem JOIN FETCH s.language WHERE s.candidate.userId = :candidateId",
+           countQuery = "SELECT COUNT(s) FROM Submission s WHERE s.candidate.userId = :candidateId")
     Page<Submission> findByCandidateId(@Param("candidateId") Long candidateId, Pageable pageable);
 
     @Query("SELECT s FROM Submission s WHERE s.candidate.userId = :candidateId AND s.problem.problemId = :problemId ORDER BY s.submittedAt DESC")

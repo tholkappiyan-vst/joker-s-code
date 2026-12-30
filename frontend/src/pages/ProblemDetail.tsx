@@ -17,6 +17,12 @@ const ProblemDetail: React.FC = () => {
     enabled: !!slug,
   });
 
+  const { data: submissions } = useQuery({
+    queryKey: ['problem-submissions', slug],
+    queryFn: () => apiHelpers.problems.submissions(slug!),
+    enabled: !!slug && activeTab === 'submissions',
+  });
+
   if (isLoading) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
@@ -68,7 +74,7 @@ const ProblemDetail: React.FC = () => {
                 {p.difficulty}
               </span>
               <span className="px-3 py-1 rounded-full text-sm font-medium bg-gray-100 text-gray-700">
-                {p.acceptanceRate?.toFixed(1) || 0}% AC
+                {p.maxScore || 0} pts
               </span>
               {isAuthenticated && (
                 <button
@@ -125,13 +131,15 @@ const ProblemDetail: React.FC = () => {
         {/* Tab Content */}
         {activeTab === 'description' && (
           <div className="prose prose-lg max-w-none">
-            <div className="mb-6 flex flex-wrap gap-2">
-              {p.tags?.map((tag: any) => (
-                <span key={tag.tagId} className="px-3 py-1 bg-primary-50 text-primary-700 rounded-full text-sm">
-                  {tag.name}
-                </span>
-              ))}
-            </div>
+            {p.tags && p.tags.length > 0 && (
+              <div className="mb-6 flex flex-wrap gap-2">
+                {p.tags.map((tag: any) => (
+                  <span key={tag.tagId} className="px-3 py-1 bg-primary-50 text-primary-700 rounded-full text-sm">
+                    {tag.tagName}
+                  </span>
+                ))}
+              </div>
+            )}
 
             <div dangerouslySetInnerHTML={{ __html: p.description }} />
 
@@ -172,8 +180,8 @@ const ProblemDetail: React.FC = () => {
             )}
 
             <div className="mt-8 pt-6 border-t border-gray-200 text-sm text-gray-500">
-              <p>Time Limit: {p.timeLimit} ms</p>
-              <p>Memory Limit: {p.memoryLimit} MB</p>
+              <p>Time Limit: {p.timeLimitMs} ms</p>
+              <p>Memory Limit: {p.memoryLimitMb} MB</p>
               <p>Created: {new Date(p.createdAt).toLocaleDateString()}</p>
             </div>
           </div>
@@ -182,7 +190,7 @@ const ProblemDetail: React.FC = () => {
         {activeTab === 'editor' && (
           <div className="h-[70vh]">
             <iframe
-              src={`/editor/${p.problemId}`}
+              src={`/editor/${p.slug}`}
               className="w-full h-full border-0 rounded-xl"
               title="Code Editor"
             ></iframe>
@@ -192,16 +200,14 @@ const ProblemDetail: React.FC = () => {
         {activeTab === 'submissions' && (
           <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
             <div className="p-6 border-b border-gray-200">
-              <h2 className="text-lg font-semibold text-gray-900">All Submissions</h2>
+              <h2 className="text-lg font-semibold text-gray-900">My Submissions</h2>
             </div>
             <div className="overflow-x-auto">
               <table className="w-full">
                 <thead className="bg-gray-50">
                   <tr>
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">#</th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">User</th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Language</th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Verdict</th>
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Score</th>
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Time</th>
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Memory</th>
@@ -209,38 +215,32 @@ const ProblemDetail: React.FC = () => {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-200">
-                  {p.recentSubmissions?.length === 0 ? (
+                  {(!submissions?.data?.content || submissions.data.content.length === 0) ? (
                     <tr>
-                      <td colSpan={8} className="px-6 py-12 text-center text-gray-500">
+                      <td colSpan={6} className="px-6 py-12 text-center text-gray-500">
                         No submissions yet
                       </td>
                     </tr>
                   ) : (
-                    p.recentSubmissions?.map((sub: any, idx: number) => (
+                    submissions.data.content.map((sub: any, idx: number) => (
                       <tr key={sub.submissionId} className="hover:bg-gray-50">
                         <td className="px-6 py-4 text-sm text-gray-900">{idx + 1}</td>
                         <td className="px-6 py-4">
-                          <Link to={`/profile/${sub.username}`} className="font-medium text-gray-900 hover:text-primary-600">
-                            {sub.username}
-                          </Link>
-                        </td>
-                        <td className="px-6 py-4 text-sm font-mono text-gray-600">{sub.language}</td>
-                        <td className="px-6 py-4">
                           <span className={`px-2 py-1 rounded-full text-xs font-medium ${
-                            sub.status === 'ACCEPTED' ? 'bg-green-100 text-green-700' :
-                            sub.status === 'WRONG_ANSWER' ? 'bg-red-100 text-red-700' :
-                            sub.status === 'TIME_LIMIT_EXCEEDED' ? 'bg-orange-100 text-orange-700' :
-                            sub.status === 'COMPILATION_ERROR' ? 'bg-red-100 text-red-700' :
+                            (sub.verdict || sub.status) === 'ACCEPTED' ? 'bg-green-100 text-green-700' :
+                            (sub.verdict || sub.status) === 'WRONG_ANSWER' ? 'bg-red-100 text-red-700' :
+                            (sub.verdict || sub.status) === 'TIME_LIMIT_EXCEEDED' ? 'bg-orange-100 text-orange-700' :
+                            (sub.verdict || sub.status) === 'COMPILATION_ERROR' ? 'bg-red-100 text-red-700' :
                             'bg-blue-100 text-blue-700'
                           }`}>
-                            {sub.status}
+                            {sub.verdict || sub.status}
                           </span>
                         </td>
-                        <td className="px-6 py-4 text-sm text-gray-900">{sub.score}%</td>
-                        <td className="px-6 py-4 text-sm text-gray-500">{sub.timeMs} ms</td>
-                        <td className="px-6 py-4 text-sm text-gray-500">{(sub.memoryKb / 1024).toFixed(1)} MB</td>
+                        <td className="px-6 py-4 text-sm text-gray-900">{sub.score}</td>
+                        <td className="px-6 py-4 text-sm text-gray-500">{sub.executionTimeMs != null ? `${sub.executionTimeMs} ms` : '-'}</td>
+                        <td className="px-6 py-4 text-sm text-gray-500">{sub.memoryUsedKb != null ? `${(sub.memoryUsedKb / 1024).toFixed(1)} MB` : '-'}</td>
                         <td className="px-6 py-4 text-sm text-gray-500">
-                          {new Date(sub.submittedAt).toLocaleString()}
+                          {sub.submittedAt ? new Date(sub.submittedAt).toLocaleString() : '-'}
                         </td>
                       </tr>
                     ))

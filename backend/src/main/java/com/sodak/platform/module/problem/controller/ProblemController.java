@@ -59,10 +59,12 @@ public class ProblemController {
     }
 
     @GetMapping("/{slug}/submissions")
-    public ResponseEntity<ApiResponse<PageResponse<SubmitCodeResponse>>> getSubmissions(
+    public ResponseEntity<ApiResponse<PageResponse<SubmissionListDto>>> getSubmissions(
             @PathVariable String slug,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size,
             @AuthenticationPrincipal JwtUserDetails currentUser) {
-        return ResponseEntity.ok(ApiResponse.success(PageResponse.empty()));
+        return ResponseEntity.ok(submissionService.getSubmissionsByProblem(slug, currentUser, page, size));
     }
 
     // Author endpoints (require AUTHOR role)

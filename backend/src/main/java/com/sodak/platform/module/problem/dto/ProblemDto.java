@@ -5,6 +5,7 @@ import lombok.*;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.List;
 import java.util.Set;
 
 @Data
@@ -33,4 +34,25 @@ public class ProblemDto {
     private boolean hasSolution;
     private int sampleTestcaseCount;
     private int hiddenTestcaseCount;
+
+    private List<TagInfo> tags;
+    private List<LanguageInfo> supportedLanguages;
+
+    @Data
+    @Builder
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class TagInfo {
+        private Long tagId;
+        private String tagName;
+    }
+
+    @Data
+    @Builder
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class LanguageInfo {
+        private Long languageId;
+        private String languageName;
+    }
 }

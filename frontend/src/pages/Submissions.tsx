@@ -79,7 +79,7 @@ const Submissions: React.FC = () => {
                       <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">#</th>
                       <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Problem</th>
                       <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Language</th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Verdict</th>
                       <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Score</th>
                       <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Time</th>
                       <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Memory</th>
@@ -95,20 +95,20 @@ const Submissions: React.FC = () => {
                         </td>
                         <td className="px-6 py-4">
                           <Link to={`/problems/${sub.problemSlug}`} className="font-medium text-gray-900 hover:text-primary-600">
-                            {sub.problemTitle}
+                            {sub.problemTitle || `#${sub.submissionId}`}
                           </Link>
-                          <p className="text-xs text-gray-500 font-mono">{sub.problemSlug}</p>
+                          {sub.problemSlug && <p className="text-xs text-gray-500 font-mono">{sub.problemSlug}</p>}
                         </td>
-                        <td className="px-6 py-4 text-sm font-mono text-gray-600">{sub.language}</td>
+                        <td className="px-6 py-4 text-sm font-mono text-gray-600">{sub.languageName || '-'}</td>
                         <td className="px-6 py-4">
-                          <span className={`px-2 py-1 rounded-full text-xs font-medium ${getStatusColor(sub.status)}`}>
-                            {sub.status}
+                          <span className={`px-2 py-1 rounded-full text-xs font-medium ${getStatusColor(sub.verdict || sub.status)}`}>
+                            {sub.verdict || sub.status}
                           </span>
                         </td>
-                        <td className="px-6 py-4 text-sm text-gray-900">{sub.score}%</td>
-                        <td className="px-6 py-4 text-sm text-gray-500">{sub.timeMs} ms</td>
-                        <td className="px-6 py-4 text-sm text-gray-500">{(sub.memoryKb / 1024).toFixed(1)} MB</td>
-                        <td className="px-6 py-4 text-sm text-gray-500">{new Date(sub.submittedAt).toLocaleString()}</td>
+                        <td className="px-6 py-4 text-sm text-gray-900">{sub.score}</td>
+                        <td className="px-6 py-4 text-sm text-gray-500">{sub.executionTimeMs != null ? `${sub.executionTimeMs} ms` : '-'}</td>
+                        <td className="px-6 py-4 text-sm text-gray-500">{sub.memoryUsedKb != null ? `${(sub.memoryUsedKb / 1024).toFixed(1)} MB` : '-'}</td>
+                        <td className="px-6 py-4 text-sm text-gray-500">{sub.submittedAt ? new Date(sub.submittedAt).toLocaleString() : '-'}</td>
                         <td className="px-6 py-4">
                           <button className="px-3 py-1 text-sm text-primary-600 hover:text-primary-700 font-medium">
                             View
