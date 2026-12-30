@@ -15,12 +15,15 @@ import java.util.Optional;
 @Repository
 public interface ContestStandingsRepository extends JpaRepository<ContestStandings, ContestStandingsId> {
 
-    Optional<ContestStandings> findByContestIdAndCandidateId(Long contestId, Long candidateId);
+    @Query("SELECT cs FROM ContestStandings cs WHERE cs.contest.contestId = :contestId AND cs.candidate.userId = :candidateId")
+    Optional<ContestStandings> findByContestIdAndCandidateId(@Param("contestId") Long contestId, @Param("candidateId") Long candidateId);
 
+    @Query("SELECT cs FROM ContestStandings cs WHERE cs.contest.contestId = :contestId ORDER BY cs.totalScore DESC, cs.penaltySeconds ASC, cs.lastAcceptedAt ASC")
     Page<ContestStandings> findByContestIdOrderByTotalScoreDescPenaltySecondsAscLastAcceptedAtAsc(
-            Long contestId, Pageable pageable);
+            @Param("contestId") Long contestId, Pageable pageable);
 
-    List<ContestStandings> findByCandidateId(Long candidateId);
+    @Query("SELECT cs FROM ContestStandings cs WHERE cs.candidate.userId = :candidateId")
+    List<ContestStandings> findByCandidateId(@Param("candidateId") Long candidateId);
 
     @Query("SELECT cs FROM ContestStandings cs WHERE cs.contest.contestId = :contestId ORDER BY cs.totalScore DESC, cs.penaltySeconds ASC, cs.lastAcceptedAt ASC")
     List<ContestStandings> findByContestIdOrderByRank(@Param("contestId") Long contestId);

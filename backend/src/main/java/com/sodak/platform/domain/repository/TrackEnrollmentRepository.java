@@ -14,11 +14,14 @@ import java.util.Optional;
 @Repository
 public interface TrackEnrollmentRepository extends JpaRepository<TrackEnrollment, Long> {
 
-    Optional<TrackEnrollment> findByTrackIdAndCandidateId(Long trackId, Long candidateId);
+    @Query("SELECT te FROM TrackEnrollment te WHERE te.track.trackId = :trackId AND te.candidate.userId = :candidateId")
+    Optional<TrackEnrollment> findByTrackIdAndCandidateId(@Param("trackId") Long trackId, @Param("candidateId") Long candidateId);
 
-    List<TrackEnrollment> findByCandidateId(Long candidateId);
+    @Query("SELECT te FROM TrackEnrollment te WHERE te.candidate.userId = :candidateId")
+    List<TrackEnrollment> findByCandidateId(@Param("candidateId") Long candidateId);
 
-    List<TrackEnrollment> findByTrackId(Long trackId);
+    @Query("SELECT te FROM TrackEnrollment te WHERE te.track.trackId = :trackId")
+    List<TrackEnrollment> findByTrackId(@Param("trackId") Long trackId);
 
     @Query("""
             SELECT te FROM TrackEnrollment te
@@ -28,7 +31,8 @@ public interface TrackEnrollmentRepository extends JpaRepository<TrackEnrollment
             """)
     List<TrackEnrollment> findActiveByCandidateId(@Param("candidateId") Long candidateId);
 
-    boolean existsByTrackIdAndCandidateId(Long trackId, Long candidateId);
+    @Query("SELECT CASE WHEN COUNT(te) > 0 THEN true ELSE false END FROM TrackEnrollment te WHERE te.track.trackId = :trackId AND te.candidate.userId = :candidateId")
+    boolean existsByTrackIdAndCandidateId(@Param("trackId") Long trackId, @Param("candidateId") Long candidateId);
 
     @Query("SELECT te FROM TrackEnrollment te WHERE te.track.trackId = :trackId AND te.candidate.userId = :userId")
     Optional<TrackEnrollment> findByTrackIdAndUserId(@Param("trackId") Long trackId, @Param("userId") Long userId);
