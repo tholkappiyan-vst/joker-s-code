@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useParams, useNavigate, Link } from 'react-router-dom';
+import { useParams, Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { apiHelpers } from '../services/api';
 import { useAuthStore, getDisplayName } from '../store/authStore';
@@ -19,7 +19,6 @@ interface ProfileStats {
 
 const Profile: React.FC = () => {
   const { username } = useParams<{ username: string }>();
-  const navigate = useNavigate();
   const { user, isAuthenticated } = useAuthStore();
   const isOwnProfile = isAuthenticated && getDisplayName(user) === username;
 

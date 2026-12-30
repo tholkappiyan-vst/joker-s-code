@@ -90,7 +90,7 @@ const CodeEditor: React.FC = () => {
   });
 
   const availableLanguages: Language[] = React.useMemo(() => {
-    if (problem?.data?.supportedLanguages?.length > 0) {
+    if (problem?.data?.supportedLanguages && problem.data.supportedLanguages.length > 0) {
       return problem.data.supportedLanguages;
     }
     return languages?.data || [];

@@ -215,18 +215,20 @@ function NavItem({
       </button>
 
       {isOpen && (
-        <div className="absolute top-full left-0 mt-2 w-56 rounded-xl bg-white border border-surface-200 shadow-card-elevated py-2 animate-slide-down" role="menu">
-          {item.dropdownItems?.map((child) => (
-            <NavLink
-              key={child.label}
-              to={child.href}
-              className="block px-4 py-2.5 text-body-sm text-surface-600 hover:text-brand-600 hover:bg-brand-50 transition-colors"
-              role="menuitem"
-              onClick={() => setActiveDropdown(null)}
-            >
-              {child.label}
-            </NavLink>
-          ))}
+        <div className="absolute top-full left-0 pt-2 w-56">
+          <div className="rounded-xl bg-white border border-surface-200 shadow-card-elevated py-2 animate-slide-down" role="menu">
+            {item.dropdownItems?.map((child) => (
+              <NavLink
+                key={child.label}
+                to={child.href}
+                className="block px-4 py-2.5 text-body-sm text-surface-600 hover:text-brand-600 hover:bg-brand-50 transition-colors"
+                role="menuitem"
+                onClick={() => setActiveDropdown(null)}
+              >
+                {child.label}
+              </NavLink>
+            ))}
+          </div>
         </div>
       )}
     </div>
@@ -358,43 +360,45 @@ function UserMenu({
       </button>
 
       {isOpen && (
-        <div className="absolute right-0 top-full mt-2 w-56 rounded-xl bg-white border border-surface-200 shadow-card-elevated py-2 animate-slide-down">
-          <div className="px-4 py-3 border-b border-surface-200">
-            <p className="text-body-sm font-medium text-surface-900">{displayName}</p>
-            <p className="text-body-xs text-surface-500 truncate">{user?.email}</p>
+        <div className="absolute right-0 top-full pt-2 w-56">
+          <div className="rounded-xl bg-white border border-surface-200 shadow-card-elevated py-2 animate-slide-down">
+            <div className="px-4 py-3 border-b border-surface-200">
+              <p className="text-body-sm font-medium text-surface-900">{displayName}</p>
+              <p className="text-body-xs text-surface-500 truncate">{user?.email}</p>
+            </div>
+            <NavLink
+              to="/dashboard"
+              className="flex items-center gap-3 px-4 py-2.5 text-body-sm text-surface-600 hover:text-brand-600 hover:bg-brand-50 transition-colors"
+              onClick={() => setIsOpen(false)}
+            >
+              <LayoutDashboard className="w-5 h-5" />
+              Dashboard
+            </NavLink>
+            <NavLink
+              to="/profile"
+              className="flex items-center gap-3 px-4 py-2.5 text-body-sm text-surface-600 hover:text-brand-600 hover:bg-brand-50 transition-colors"
+              onClick={() => setIsOpen(false)}
+            >
+              <User className="w-5 h-5" />
+              Profile
+            </NavLink>
+            <NavLink
+              to="/settings"
+              className="flex items-center gap-3 px-4 py-2.5 text-body-sm text-surface-600 hover:text-brand-600 hover:bg-brand-50 transition-colors"
+              onClick={() => setIsOpen(false)}
+            >
+              <Settings className="w-5 h-5" />
+              Settings
+            </NavLink>
+            <hr className="my-2 border-surface-200" />
+            <button
+              onClick={onLogout}
+              className="w-full flex items-center gap-3 px-4 py-2.5 text-body-sm text-danger-500 hover:bg-danger-50 transition-colors"
+            >
+              <LogOut className="w-5 h-5" />
+              Sign Out
+            </button>
           </div>
-          <NavLink
-            to="/dashboard"
-            className="flex items-center gap-3 px-4 py-2.5 text-body-sm text-surface-600 hover:text-brand-600 hover:bg-brand-50 transition-colors"
-            onClick={() => setIsOpen(false)}
-          >
-            <LayoutDashboard className="w-5 h-5" />
-            Dashboard
-          </NavLink>
-          <NavLink
-            to="/profile"
-            className="flex items-center gap-3 px-4 py-2.5 text-body-sm text-surface-600 hover:text-brand-600 hover:bg-brand-50 transition-colors"
-            onClick={() => setIsOpen(false)}
-          >
-            <User className="w-5 h-5" />
-            Profile
-          </NavLink>
-          <NavLink
-            to="/settings"
-            className="flex items-center gap-3 px-4 py-2.5 text-body-sm text-surface-600 hover:text-brand-600 hover:bg-brand-50 transition-colors"
-            onClick={() => setIsOpen(false)}
-          >
-            <Settings className="w-5 h-5" />
-            Settings
-          </NavLink>
-          <hr className="my-2 border-surface-200" />
-          <button
-            onClick={onLogout}
-            className="w-full flex items-center gap-3 px-4 py-2.5 text-body-sm text-danger-500 hover:bg-danger-50 transition-colors"
-          >
-            <LogOut className="w-5 h-5" />
-            Sign Out
-          </button>
         </div>
       )}
     </div>
