@@ -2,8 +2,11 @@ import React from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { apiHelpers } from '../services/api';
+import { useAuthStore } from '../store/authStore';
 
 const Problems: React.FC = () => {
+  const { user } = useAuthStore();
+  const isAuthorOrAdmin = user?.roles?.some((r: string) => ['ADMIN', 'SUPERADMIN', 'AUTHOR'].includes(r));
   const [searchParams, setSearchParams] = useSearchParams();
 
   const page = parseInt(searchParams.get('page') || '0');
@@ -92,7 +95,7 @@ const Problems: React.FC = () => {
             </div>
           ) : data?.data?.content?.length === 0 ? (
             <div className="p-8 text-center text-gray-500">
-              <p>No problems found. <Link to="/problems/create" className="text-primary-600 hover:underline">Create one?</Link></p>
+              <p>No problems found matching your filters.</p>
             </div>
           ) : (
             <>
@@ -105,8 +108,12 @@ const Problems: React.FC = () => {
                       <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Difficulty</th>
                       <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Tags</th>
                       <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Score</th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Test Cases</th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                      {isAuthorOrAdmin && (
+                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Test Cases</th>
+                      )}
+                      {isAuthorOrAdmin && (
+                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                      )}
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-200">
@@ -147,18 +154,22 @@ const Problems: React.FC = () => {
                         <td className="px-6 py-4 text-sm text-gray-900">
                           {problem.maxScore || 0} pts
                         </td>
-                        <td className="px-6 py-4 text-sm text-gray-500">
-                          {problem.sampleTestcaseCount + problem.hiddenTestcaseCount} cases
-                        </td>
-                        <td className="px-6 py-4">
-                          <span className={`px-2 py-1 rounded-full text-xs font-medium ${
-                            problem.status === 'PUBLISHED' ? 'bg-green-100 text-green-700' :
-                            problem.status === 'DRAFT' ? 'bg-yellow-100 text-yellow-700' :
-                            'bg-gray-100 text-gray-700'
-                          }`}>
-                            {problem.status}
-                          </span>
-                        </td>
+                        {isAuthorOrAdmin && (
+                          <td className="px-6 py-4 text-sm text-gray-500">
+                            {problem.sampleTestcaseCount + problem.hiddenTestcaseCount} cases
+                          </td>
+                        )}
+                        {isAuthorOrAdmin && (
+                          <td className="px-6 py-4">
+                            <span className={`px-2 py-1 rounded-full text-xs font-medium ${
+                              problem.status === 'PUBLISHED' ? 'bg-green-100 text-green-700' :
+                              problem.status === 'DRAFT' ? 'bg-yellow-100 text-yellow-700' :
+                              'bg-gray-100 text-gray-700'
+                            }`}>
+                              {problem.status}
+                            </span>
+                          </td>
+                        )}
                       </tr>
                     ))}
                   </tbody>

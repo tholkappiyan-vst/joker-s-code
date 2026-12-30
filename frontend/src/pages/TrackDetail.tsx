@@ -9,6 +9,7 @@ const TrackDetail: React.FC = () => {
   const { trackId } = useParams<{ trackId: string }>();
   const navigate = useNavigate();
   const { isAuthenticated, user } = useAuthStore();
+  const isAuthorOrAdmin = user?.roles?.some((r: string) => ['ADMIN', 'SUPERADMIN', 'AUTHOR'].includes(r));
   const queryClient = useQueryClient();
 
   const [activeTab, setActiveTab] = useState<'overview' | 'problems' | 'progress'>('overview');
@@ -237,18 +238,20 @@ const TrackDetail: React.FC = () => {
                     </span>
                   </dd>
                 </div>
-                <div>
-                  <dt className="text-sm text-gray-500">Status</dt>
-                  <dd className="font-medium text-gray-900">
-                    <span className={`px-2 py-1 rounded-full text-xs font-medium ${
-                      t.status === 'PUBLISHED' ? 'bg-green-100 text-green-700' :
-                      t.status === 'DRAFT' ? 'bg-yellow-100 text-yellow-700' :
-                      'bg-gray-100 text-gray-700'
-                    }`}>
-                      {t.status}
-                    </span>
-                  </dd>
-                </div>
+                {isAuthorOrAdmin && (
+                  <div>
+                    <dt className="text-sm text-gray-500">Status</dt>
+                    <dd className="font-medium text-gray-900">
+                      <span className={`px-2 py-1 rounded-full text-xs font-medium ${
+                        t.status === 'PUBLISHED' ? 'bg-green-100 text-green-700' :
+                        t.status === 'DRAFT' ? 'bg-yellow-100 text-yellow-700' :
+                        'bg-gray-100 text-gray-700'
+                      }`}>
+                        {t.status}
+                      </span>
+                    </dd>
+                  </div>
+                )}
                 <div>
                   <dt className="text-sm text-gray-500">Created</dt>
                   <dd className="font-medium text-gray-900">{new Date(t.createdAt).toLocaleDateString()}</dd>

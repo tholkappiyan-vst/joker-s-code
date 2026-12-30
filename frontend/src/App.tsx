@@ -28,12 +28,14 @@ function AppRoutes() {
     <Routes>
       {/* Public routes */}
       <Route path="/" element={<HomePage />} />
-      <Route path="/problems" element={<Problems />} />
-      <Route path="/problems/:slug" element={<ProblemDetail />} />
-      <Route path="/contests" element={<Contests />} />
-      <Route path="/contests/:contestId" element={<ContestDetail />} />
-      <Route path="/tracks" element={<Tracks />} />
-      <Route path="/tracks/:trackId" element={<TrackDetail />} />
+
+      {/* Protected routes - require login */}
+      <Route path="/problems" element={<ProtectedRoute><Problems /></ProtectedRoute>} />
+      <Route path="/problems/:slug" element={<ProtectedRoute><ProblemDetail /></ProtectedRoute>} />
+      <Route path="/contests" element={<ProtectedRoute><Contests /></ProtectedRoute>} />
+      <Route path="/contests/:contestId" element={<ProtectedRoute><ContestDetail /></ProtectedRoute>} />
+      <Route path="/tracks" element={<ProtectedRoute><Tracks /></ProtectedRoute>} />
+      <Route path="/tracks/:trackId" element={<ProtectedRoute><TrackDetail /></ProtectedRoute>} />
 
       {/* Auth routes */}
       <Route

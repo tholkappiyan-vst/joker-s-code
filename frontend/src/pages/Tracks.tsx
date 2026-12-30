@@ -2,13 +2,16 @@ import React from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { apiHelpers } from '../services/api';
+import { useAuthStore } from '../store/authStore';
 
 const Tracks: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
+  const { user } = useAuthStore();
+  const isAuthorOrAdmin = user?.roles?.some((r: string) => ['ADMIN', 'SUPERADMIN', 'AUTHOR'].includes(r));
 
   const page = parseInt(searchParams.get('page') || '0');
   const size = parseInt(searchParams.get('size') || '12');
-  const status = searchParams.get('status') || 'PUBLISHED';
+  const status = isAuthorOrAdmin ? (searchParams.get('status') || 'PUBLISHED') : 'PUBLISHED';
 
   const { data, isLoading } = useQuery({
     queryKey: ['tracks', { page, size, status }],
@@ -39,20 +42,22 @@ const Tracks: React.FC = () => {
       </header>
 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* Filters */}
-        <div className="bg-white rounded-xl border border-gray-200 p-6 mb-6">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            <select
-              value={status}
-              onChange={(e) => updateParams({ status: e.target.value })}
-              className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
-            >
-              <option value="PUBLISHED">Published</option>
-              <option value="DRAFT">Draft</option>
-              <option value="">All</option>
-            </select>
+        {/* Filters - only show status filter to authors/admins */}
+        {isAuthorOrAdmin && (
+          <div className="bg-white rounded-xl border border-gray-200 p-6 mb-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              <select
+                value={status}
+                onChange={(e) => updateParams({ status: e.target.value })}
+                className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
+              >
+                <option value="PUBLISHED">Published</option>
+                <option value="DRAFT">Draft</option>
+                <option value="">All</option>
+              </select>
+            </div>
           </div>
-        </div>
+        )}
 
         {/* Tracks Grid */}
         {isLoading ? (
