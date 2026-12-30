@@ -106,11 +106,13 @@ public class JwtTokenProvider {
                 .map(SimpleGrantedAuthority::new)
                 .collect(Collectors.toList());
 
-        UserDetails userDetails = org.springframework.security.core.userdetails.User
-                .withUsername(username)
-                .password("")
-                .authorities(grantedAuthorities)
-                .build();
+        JwtUserDetails userDetails = new JwtUserDetails(
+                userId,
+                username,
+                "",
+                grantedAuthorities,
+                true, true, true, true
+        );
 
         return new UsernamePasswordAuthenticationToken(userDetails, "", grantedAuthorities);
     }
