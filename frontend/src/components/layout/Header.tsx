@@ -1,22 +1,16 @@
 import { useState, useEffect } from 'react';
 import { Link, useLocation, NavLink } from 'react-router-dom';
 import { useAuth } from '../../store/authStore';
-import { Menu, X, ChevronDown, Code, Trophy, BookOpen, Users, LogOut, User, LayoutDashboard, Settings } from 'lucide-react';
+import { Menu, X, ChevronDown, Code, Trophy, BookOpen, LogOut, User, LayoutDashboard, Settings } from 'lucide-react';
 import { clsx } from 'clsx';
 
 const navItems = [
   { label: 'Learn', href: '/tracks', icon: BookOpen, hasDropdown: true, dropdownItems: [
     { label: 'Learning Tracks', href: '/tracks' },
     { label: 'Problem Catalog', href: '/problems' },
-    { label: 'Practice', href: '/practice' },
   ]},
-  { label: 'Platform', href: '/contests', icon: Trophy, hasDropdown: true, dropdownItems: [
-    { label: 'Contests', href: '/contests' },
-    { label: 'Leaderboard', href: '/leaderboard' },
-    { label: 'Rankings', href: '/rankings' },
-  ]},
+  { label: 'Contests', href: '/contests', icon: Trophy },
   { label: 'Problems', href: '/problems', icon: Code },
-  { label: 'Community', href: '/community', icon: Users },
 ];
 
 export function Header() {

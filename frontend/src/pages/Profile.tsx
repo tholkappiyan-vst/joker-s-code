@@ -20,12 +20,13 @@ interface ProfileStats {
 const Profile: React.FC = () => {
   const { username } = useParams<{ username: string }>();
   const { user, isAuthenticated } = useAuthStore();
-  const isOwnProfile = isAuthenticated && getDisplayName(user) === username;
+  const isOwnProfile = !username || (isAuthenticated && getDisplayName(user) === username);
+  const canLoad = !!username || isAuthenticated;
 
   const { data: profile } = useQuery({
-    queryKey: ['profile', username],
+    queryKey: ['profile', username || 'me'],
     queryFn: () => apiHelpers.profile.get(),
-    enabled: !!username,
+    enabled: canLoad,
   });
 
   const { data: stats } = useQuery({
@@ -35,21 +36,21 @@ const Profile: React.FC = () => {
   });
 
   const { data: submissions } = useQuery({
-    queryKey: ['profile-submissions', username],
+    queryKey: ['profile-submissions', username || 'me'],
     queryFn: () => apiHelpers.submissions.list({ page: 0, size: 10 }),
-    enabled: !!username,
+    enabled: canLoad,
   });
 
   const { data: contests } = useQuery({
-    queryKey: ['profile-contests', username],
+    queryKey: ['profile-contests', username || 'me'],
     queryFn: () => apiHelpers.contests.list({ page: 0, size: 5 }),
-    enabled: !!username,
+    enabled: canLoad,
   });
 
   const { data: tracks } = useQuery({
-    queryKey: ['profile-tracks', username],
+    queryKey: ['profile-tracks', username || 'me'],
     queryFn: () => apiHelpers.tracks.list({ page: 0, size: 5 }),
-    enabled: !!username,
+    enabled: canLoad,
   });
 
   const [activeTab, setActiveTab] = useState<'overview' | 'submissions' | 'contests' | 'tracks'>('overview');
